@@ -30,3 +30,8 @@ Hell, you can even change whatever tf you want in `PMACS.odin` and do
 odin run .
 ```
 to immediately see changes. Feel free to swap out constants to try out your own fonts and colors.....
+
+NOTE: after cloning apparently you have to do
+```
+git submodule update --init
+```
