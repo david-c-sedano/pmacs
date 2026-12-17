@@ -1,0 +1,17 @@
+pegasus
+
+*.dSYM
+*.ll
+*.bin
+*.dylib
+
+bin/
+thoughts/
+generated/
+
+.task/checksum/*
+.logs/
+.mindmodel/
+# docs/ is now used for GitHub Pages - do not ignore
+
+lib/lib

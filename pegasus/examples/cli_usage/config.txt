@@ -1,0 +1,30 @@
+# Configuration File Example
+# This demonstrates parsing of plain text files
+
+# Database settings
+database_host=localhost
+database_port=5432
+database_name=myapp
+database_user=admin
+
+# Feature flags
+enable_logging=true
+enable_cache=false
+debug_mode=off
+
+# API configuration
+api_key=sk-1234567890abcdef
+api_timeout=30
+max_retries=3
+
+# Paths
+upload_dir=/var/uploads
+temp_dir=/tmp/myapp
+log_file=/var/log/myapp.log
+
+# Multi-line value
+welcome_message=Welcome to MyApp!
+This is a sample configuration file.
+It demonstrates how Pegasus can parse various file types.
+
+[end]

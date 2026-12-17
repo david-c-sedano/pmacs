@@ -1,0 +1,32 @@
+{
+    "name": "Pegasus Example",
+    "version": "1.2.0",
+    "description": "Sample JSON file for testing Pegasus parser",
+    "enabled": true,
+    "count": 42,
+    "tags": ["parser", "peg", "javascript", "odin"],
+    "config": {
+        "strictMode": true,
+        "maxDepth": 10,
+        "allowComments": false
+    },
+    "users": [
+        {
+            "id": 1,
+            "name": "Alice",
+            "email": "alice@example.com",
+            "roles": ["admin", "user"]
+        },
+        {
+            "id": 2,
+            "name": "Bob",
+            "email": "bob@example.com",
+            "roles": ["user"]
+        }
+    ],
+    "metadata": {
+        "created": "2024-04-15T10:30:00Z",
+        "updated": null,
+        "version": 1
+    }
+}

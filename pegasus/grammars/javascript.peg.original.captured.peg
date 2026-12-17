@@ -1,0 +1,803 @@
+# =============================================================================
+# ECMAScript 2025 PEG Grammar
+# ECMA-262, 15th Edition
+#
+# A complete PEG grammar for JavaScript/ECMAScript 2025.
+# Covers: modules, classes, async/await, generators, decorators,
+#         optional chaining, nullish coalescing, destructuring,
+#         template literals, regex, BigInt, numeric separators,
+#         import attributes, private fields, and more.
+#
+# Usage:
+#   ./bin/pegasus grammars/javascript.peg "var x = 1;"
+#   ./bin/pegasus grammars/javascript.peg --file test.js
+# =============================================================================
+
+
+# =============================================================================
+# Section 1: Entry Point
+# =============================================================================
+
+Program        <- HashbangComment? S { ModuleBody / ScriptBody } EndOfFile
+
+ScriptBody <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  StatementList)
+ModuleBody <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ModuleItem+)
+
+ModuleItem <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ImportDeclaration)
+               / ExportDeclaration
+               / StatementListItem
+
+
+# =============================================================================
+# Section 2: Statements
+# =============================================================================
+
+StatementList <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  StatementListItem+)
+StatementListItem <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  Declaration / Statement)
+
+Statement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  Block)
+           / VariableStatement
+           / EmptyStatement
+           / IfStatement
+           / IterationStatement
+           / ContinueStatement
+           / BreakStatement
+           / ReturnStatement
+           / WithStatement
+           / SwitchStatement
+           / LabelledStatement
+           / ThrowStatement
+           / TryStatement
+           / DebuggerStatement
+           / ExpressionStatement
+
+# --- Block ---
+Block <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LBRACE StatementList? RBRACE)
+
+# --- Variable Statement ---
+VariableStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  VAR VariableDeclarationList EOS)
+
+VariableDeclarationList <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  VariableDeclaration (COMMA VariableDeclaration)*)
+VariableDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  BindingPattern Initializer?)
+                         / BindingIdentifier Initializer?
+
+# --- Lexical Declaration (let, const) ---
+LexicalDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  (LET / CONST) BindingList EOS)
+
+BindingList <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LexicalBinding (COMMA LexicalBinding)*)
+LexicalBinding <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  BindingPattern Initializer)
+                    / BindingIdentifier Initializer?
+
+Initializer <- ASSIGN AssignmentExpression
+
+# --- Empty Statement ---
+EmptyStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  SEMI)
+
+# --- Expression Statement ---
+# Must not start with { or function or class or let [
+ExpressionStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  !LBRACE !FUNCTION !CLASS !ASYNC_FUNCTION !(LET LBRACKET) Expression EOS)
+
+# --- If Statement ---
+IfStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  IF LPAREN Expression RPAREN Statement (ELSE Statement)?)
+
+# --- Iteration Statements ---
+IterationStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DoWhileStatement)
+                    / WhileStatement
+                    / ForStatement
+
+DoWhileStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DO Statement WHILE LPAREN Expression RPAREN EOS)
+
+WhileStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  WHILE LPAREN Expression RPAREN Statement)
+
+ForStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  FOR AWAIT? LPAREN ForHead RPAREN Statement)
+
+ForHead <- VAR VariableDeclaration IN Expression
+         / VAR VariableDeclaration OF AssignmentExpression
+         / VAR VariableDeclarationList SEMI Expression? SEMI Expression?
+         / AWAIT_USING BindingIdentifier OF AssignmentExpression
+         / USING BindingIdentifier OF AssignmentExpression
+         / (LET / CONST) ForBinding IN Expression
+         / (LET / CONST) ForBinding OF AssignmentExpression
+         / (LET / CONST) BindingList SEMI Expression? SEMI Expression?
+         / LeftHandSideExpression IN Expression
+         / LeftHandSideExpression OF AssignmentExpression
+         / Expression? SEMI Expression? SEMI Expression?
+
+ForBinding <- BindingPattern / BindingIdentifier
+
+# --- Continue / Break ---
+ContinueStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  CONTINUE (!%begin_line LabelIdentifier)? EOS)
+BreakStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  BREAK (!%begin_line LabelIdentifier)? EOS)
+
+# --- Return ---
+ReturnStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  RETURN (!%begin_line Expression)? EOS)
+
+# --- With ---
+WithStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  WITH LPAREN Expression RPAREN Statement)
+
+# --- Switch ---
+SwitchStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  SWITCH LPAREN Expression RPAREN CaseBlock)
+
+CaseBlock <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LBRACE CaseClause* DefaultClause? CaseClause* RBRACE)
+CaseClause <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  CASE Expression COLON StatementList?)
+DefaultClause <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DEFAULT COLON StatementList?)
+
+# --- Labelled ---
+LabelledStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LabelIdentifier COLON (FunctionDeclaration / Statement))
+
+# --- Throw ---
+ThrowStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  THROW !%begin_line Expression EOS)
+
+# --- Try ---
+TryStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  TRY Block (Catch Finally? / Finally))
+Catch <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  CATCH (LPAREN (BindingPattern / BindingIdentifier) RPAREN)? Block)
+Finally <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  FINALLY Block)
+
+# --- Debugger ---
+DebuggerStatement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DEBUGGER EOS)
+
+
+# =============================================================================
+# Section 3: Declarations
+# =============================================================================
+
+Declaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  HoistableDeclaration)
+             / ClassDeclaration
+             / LexicalDeclaration
+             / UsingDeclaration
+
+# --- Using Declaration (ES2025 Explicit Resource Management) ---
+UsingDeclaration <- AWAIT_USING UsingBindingList EOS
+                  / USING UsingBindingList EOS
+
+UsingBindingList <- UsingBinding (COMMA UsingBinding)*
+UsingBinding     <- BindingIdentifier Initializer
+
+HoistableDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  FunctionDeclaration)
+                      / GeneratorDeclaration
+                      / AsyncFunctionDeclaration
+                      / AsyncGeneratorDeclaration
+
+# --- Function Declaration ---
+FunctionDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  FUNCTION BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE FunctionBody RBRACE)
+
+FormalParameters <- FunctionRestParameter
+                  / FormalParameterList COMMA FunctionRestParameter
+                  / FormalParameterList COMMA?
+                  / 
+
+FormalParameterList <- FormalParameter (COMMA FormalParameter)*
+FormalParameter     <- BindingElement
+FunctionRestParameter <- DOTDOTDOT BindingElement
+
+FunctionBody <- StatementList?
+
+# --- Generator ---
+GeneratorDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  FUNCTION STAR BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE GeneratorBody RBRACE)
+GeneratorBody        <- StatementList?
+
+# --- Async Function ---
+AsyncFunctionDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ASYNC_FUNCTION BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE AsyncFunctionBody RBRACE)
+AsyncFunctionBody        <- StatementList?
+
+# --- Async Generator ---
+AsyncGeneratorDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ASYNC_FUNCTION STAR BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE AsyncGeneratorBody RBRACE)
+AsyncGeneratorBody        <- StatementList?
+
+# --- Class ---
+ClassDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DecoratorList? CLASS BindingIdentifier ClassTail)
+ClassExpression  <- DecoratorList? CLASS BindingIdentifier? ClassTail
+
+ClassTail <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ClassHeritage? LBRACE ClassBody RBRACE)
+
+ClassHeritage <- EXTENDS LeftHandSideExpression
+
+ClassBody <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ClassElement*)
+
+ClassElement <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  SEMI)
+              / DecoratorList? STATIC ClassStaticBlock
+              / DecoratorList? STATIC AutoAccessorDefinition EOS
+              / DecoratorList? STATIC MethodDefinition
+              / DecoratorList? STATIC FieldDefinition EOS
+              / DecoratorList? AutoAccessorDefinition EOS
+              / DecoratorList? MethodDefinition
+              / DecoratorList? FieldDefinition EOS
+
+ClassStaticBlock <- LBRACE StatementList? RBRACE
+
+MethodDefinition <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ASYNC !%begin_line STAR? ClassElementName LPAREN FormalParameters RPAREN LBRACE FunctionBody RBRACE)
+                  / STAR ClassElementName LPAREN FormalParameters RPAREN LBRACE FunctionBody RBRACE
+                  / GET ClassElementName LPAREN RPAREN LBRACE FunctionBody RBRACE
+                  / SET ClassElementName LPAREN FormalParameter RPAREN LBRACE FunctionBody RBRACE
+                  / ClassElementName LPAREN FormalParameters RPAREN LBRACE FunctionBody RBRACE
+
+ClassElementName <- PrivateIdentifier / PropertyName
+
+FieldDefinition <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ClassElementName Initializer?)
+
+AutoAccessorDefinition <- ACCESSOR ClassElementName Initializer?
+
+# --- Decorators (ES2025) ---
+DecoratorList       <- Decorator+
+Decorator           <- AT DecoratorMemberExpression DecoratorCallExpression?
+DecoratorMemberExpression <- IdentifierName S (DOT IdentifierName S)*
+DecoratorCallExpression   <- LPAREN ArgumentList? RPAREN
+
+# --- Property Name ---
+PropertyName <- LiteralPropertyName / ComputedPropertyName
+LiteralPropertyName <- IdentifierName S / StringLiteral / NumericLiteral
+ComputedPropertyName <- LBRACKET AssignmentExpression RBRACKET
+
+
+# =============================================================================
+# Section 4: Modules
+# =============================================================================
+
+# --- Import ---
+ImportDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  IMPORT ImportClause FromClause WithClause? EOS)
+                   / IMPORT ModuleSpecifier WithClause? EOS
+
+ImportClause <- ImportedDefaultBinding COMMA NameSpaceImport
+              / ImportedDefaultBinding COMMA NamedImports
+              / NameSpaceImport
+              / NamedImports
+              / ImportedDefaultBinding
+
+ImportedDefaultBinding <- ImportedBinding
+
+NameSpaceImport <- STAR AS ImportedBinding
+NamedImports    <- LBRACE ImportSpecifierList? RBRACE
+ImportSpecifierList <- ImportSpecifier (COMMA ImportSpecifier)* COMMA?
+ImportSpecifier <- ModuleExportName AS ImportedBinding
+                 / ImportedBinding
+ModuleExportName <- StringLiteral / IdentifierName S
+ImportedBinding <- BindingIdentifier
+
+FromClause    <- FROM ModuleSpecifier
+ModuleSpecifier <- StringLiteral
+
+# --- Export ---
+ExportDeclaration <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  EXPORT DEFAULT HoistableDeclaration)
+                   / EXPORT DEFAULT ClassExpression EOS?
+                   / EXPORT DEFAULT !FUNCTION !CLASS AssignmentExpression EOS
+                   / EXPORT NamedExports FromClause WithClause? EOS
+                   / EXPORT NamedExports EOS
+                   / EXPORT STAR AS ModuleExportName FromClause WithClause? EOS
+                   / EXPORT STAR FromClause WithClause? EOS
+                   / EXPORT Declaration
+                   / EXPORT VariableStatement
+
+NamedExports <- LBRACE ExportSpecifierList? RBRACE
+ExportSpecifierList <- ExportSpecifier (COMMA ExportSpecifier)* COMMA?
+ExportSpecifier <- ModuleExportName AS ModuleExportName
+                 / ModuleExportName
+
+# --- Import Attributes (ES2025) ---
+WithClause <- (WITH / ASSERT) LBRACE AttributeList RBRACE
+AttributeList <- ImportAttribute (COMMA ImportAttribute)* COMMA?
+ImportAttribute <- IdentifierName S COLON StringLiteral
+                 / StringLiteral COLON StringLiteral
+
+
+# =============================================================================
+# Section 5: Expressions (Precedence Climbing)
+# =============================================================================
+
+# Lowest precedence: comma expression
+Expression <- { AssignmentExpression (COMMA AssignmentExpression)* }
+
+# --- Assignment ---
+AssignmentExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  AsyncArrowFunction)
+                      / ArrowFunction
+                      / YieldExpression
+                      / LeftHandSideExpression AssignmentOperator AssignmentExpression
+                      / ConditionalExpression
+
+AsyncArrowFunction <- ASYNC !%begin_line AsyncArrowParameters !%begin_line ARROW AsyncConciseBody
+
+AsyncArrowParameters <- BindingIdentifier
+                      / &(LPAREN ArrowParamScan RPAREN [ \t\n\r]* '=>') LPAREN FormalParameters RPAREN
+
+AsyncConciseBody <- !LBRACE AssignmentExpression
+                  / LBRACE AsyncFunctionBody RBRACE
+
+ArrowFunction <- ArrowParameters !%begin_line ARROW ConciseBody
+
+ArrowParameters <- BindingIdentifier
+                 / &(LPAREN ArrowParamScan RPAREN [ \t\n\r]* '=>') LPAREN FormalParameters RPAREN
+
+# Cheap lookahead scan for arrow params: skip balanced parens to check for =>
+ArrowParamScan <- ([^()] / '(' ArrowParamScan ')')*
+
+ConciseBody <- !LBRACE AssignmentExpression
+             / LBRACE FunctionBody RBRACE
+
+AssignmentOperator <- '>>>=' S
+                    / '**=' S
+                    / '>>=' S
+                    / '<<=' S
+                    / '||=' S
+                    / '&&=' S
+                    / '??=' S
+                    / '+=' S
+                    / '-=' S
+                    / '*=' S
+                    / '/=' S
+                    / '%=' S
+                    / '|=' S
+                    / '^=' S
+                    / '&=' S
+                    / '=' !'=' S
+
+# --- Yield ---
+YieldExpression <- YIELD (!%begin_line STAR? AssignmentExpression)?
+
+# --- Conditional (ternary) ---
+ConditionalExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ShortCircuitExpression (QUESTION AssignmentExpression COLON AssignmentExpression)?)
+
+# --- Nullish Coalescing ---
+ShortCircuitExpression <- LogicalORExpression (NULLISH LogicalORExpression)*
+
+# --- Logical OR ---
+LogicalORExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LogicalANDExpression (OR LogicalANDExpression)*)
+
+# --- Logical AND ---
+LogicalANDExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  BitwiseORExpression (AND BitwiseORExpression)*)
+
+# --- Bitwise OR ---
+BitwiseORExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  BitwiseXORExpression (BITOR BitwiseXORExpression)*)
+
+# --- Bitwise XOR ---
+BitwiseXORExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  BitwiseANDExpression (BITXOR BitwiseANDExpression)*)
+
+# --- Bitwise AND ---
+BitwiseANDExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  EqualityExpression (BITAND EqualityExpression)*)
+
+# --- Equality ---
+EqualityExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  RelationalExpression (EqualityOp RelationalExpression)*)
+EqualityOp <- '===' S / '!==' S / '==' S / '!=' S
+
+# --- Relational ---
+# ES2022: PrivateIdentifier 'in' obj (ergonomic brand checks)
+RelationalExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  PrivateIdentifier IN_KW ShiftExpression (RelationalOp ShiftExpression)*)
+                      / ShiftExpression (RelationalOp ShiftExpression)*
+RelationalOp <- '<=' S / '>=' S / '<' S / '>' S / INSTANCEOF / IN_KW
+
+# --- Shift ---
+ShiftExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  AdditiveExpression (ShiftOp AdditiveExpression)*)
+ShiftOp <- '>>>' !'=' S / '>>' !'=' S / '<<' !'=' S
+
+# --- Additive ---
+AdditiveExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  MultiplicativeExpression (AdditiveOp MultiplicativeExpression)*)
+AdditiveOp <- '+' ![+=] S / '-' ![-=] S
+
+# --- Multiplicative ---
+MultiplicativeExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ExponentiationExpression (MultiplicativeOp ExponentiationExpression)*)
+MultiplicativeOp <- '**' !'=' S / '*' ![*=] S / '/' !'=' S / '%' !'=' S
+
+# --- Exponentiation (right-associative) ---
+ExponentiationExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  UnaryExpression (POWER ExponentiationExpression)?)
+
+# --- Unary ---
+UnaryExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DELETE UnaryExpression)
+                 / VOID UnaryExpression
+                 / TYPEOF UnaryExpression
+                 / AWAIT UnaryExpression
+                 / '++' S UnaryExpression
+                 / '--' S UnaryExpression
+                 / '+' ![+=] S UnaryExpression
+                 / '-' ![-=] S UnaryExpression
+                 / '~' S UnaryExpression
+                 / '!' !'=' S UnaryExpression
+                 / PostfixExpression
+
+# --- Postfix ---
+PostfixExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LeftHandSideExpression (!%begin_line ('++' / '--') S)?)
+
+# --- Left-Hand Side ---
+# Unified: parse base once, then consume all call/member/optional-chain suffixes.
+# This avoids double-parsing between OptionalExpression and CallExpression.
+LeftHandSideExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  (SuperCall / ImportCall / NewExpression / MemberExpression) LHSSuffix*)
+
+SuperCall <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  SUPER Arguments)
+ImportCall <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  IMPORT LPAREN AssignmentExpression (COMMA AssignmentExpression)? COMMA? RPAREN)
+
+# --- New Expression ---
+# new Foo()       — with args (binds args to new, not as call suffix)
+# new Foo         — without args
+# new new Foo()   — nested new (outer new binds to inner NewExpression)
+# new Foo.bar     — member access before new binds
+NewExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  NEW NewExpression)
+              / NEW MemberExpression Arguments
+              / NEW MemberExpression
+
+# --- Member Expression (iterative, no left recursion) ---
+MemberExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  (PrimaryExpression / SuperProperty / MetaProperty) MemberSuffix*)
+
+MemberSuffix <- LBRACKET Expression RBRACKET
+               / DOT PrivateIdentifier
+               / DOT IdentifierName S
+               / TemplateLiteral
+
+# Unified suffix: covers call, member access, and optional chaining
+LHSSuffix <- OPTCHAIN Arguments
+           / OPTCHAIN LBRACKET Expression RBRACKET
+           / OPTCHAIN PrivateIdentifier
+           / OPTCHAIN IdentifierName S
+           / OPTCHAIN TemplateLiteral
+           / Arguments
+           / LBRACKET Expression RBRACKET
+           / DOT PrivateIdentifier
+           / DOT IdentifierName S
+           / TemplateLiteral
+
+SuperProperty <- SUPER LBRACKET Expression RBRACKET
+               / SUPER DOT IdentifierName S
+
+MetaProperty <- NEW DOT 'target' !IdentPart S
+              / IMPORT DOT 'meta' !IdentPart S
+
+# --- Arguments ---
+Arguments <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LPAREN ArgumentList? RPAREN)
+ArgumentList <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  ArgumentItem (COMMA ArgumentItem)* COMMA?)
+ArgumentItem <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  DOTDOTDOT AssignmentExpression)
+              / AssignmentExpression
+
+
+# =============================================================================
+# Section 6: Primary Expressions
+# =============================================================================
+
+PrimaryExpression <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  THIS)
+                   / IdentifierOrAsyncFunction
+                   / Literal
+                   / ArrayLiteral
+                   / ObjectLiteral
+                   / FunctionExpression
+                   / ClassExpression
+                   / GeneratorExpression
+                   / RegularExpressionLiteral
+                   / TemplateLiteral
+                   / ParenthesizedExpression
+
+# When we see 'async function', parse as function expression before identifier.
+# The lookahead 'async ' + 'function' is a cheap string check.
+IdentifierOrAsyncFunction <- &('async' [ \t\n\r]* 'function' [ \t\n\r*(]) AsyncGeneratorExpression
+                            / &('async' [ \t\n\r]* 'function' [ \t\n\r*(]) AsyncFunctionExpression
+                            / IdentifierReference
+
+IdentifierReference <- !ReservedWord IdentifierName S
+
+ParenthesizedExpression <- LPAREN Expression RPAREN
+
+# --- Literals ---
+Literal <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  NullLiteral / BooleanLiteral / NumericLiteral / StringLiteral)
+
+NullLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  NULL)
+BooleanLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  TRUE / FALSE)
+
+# --- Array Literal ---
+ArrayLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LBRACKET Elision? RBRACKET)
+              / LBRACKET ElementList (COMMA Elision?)? RBRACKET
+
+ElementList <- Elision? ArrayElement (COMMA Elision? ArrayElement)*
+ArrayElement <- SpreadElement / AssignmentExpression
+SpreadElement <- DOTDOTDOT AssignmentExpression
+Elision <- COMMA+
+
+# --- Object Literal ---
+ObjectLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  LBRACE RBRACE)
+               / LBRACE PropertyDefinitionList COMMA? RBRACE
+
+PropertyDefinitionList <- PropertyDefinition (COMMA PropertyDefinition)*
+
+PropertyDefinition <- PropertyName COLON AssignmentExpression
+                    / MethodDefinition
+                    / CoverInitializedName
+                    / DOTDOTDOT AssignmentExpression
+                    / IdentifierReference
+
+CoverInitializedName <- IdentifierReference Initializer
+
+# --- Function / Generator / Async Expressions ---
+FunctionExpression       <- FUNCTION BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE FunctionBody RBRACE
+GeneratorExpression      <- FUNCTION STAR BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE GeneratorBody RBRACE
+AsyncFunctionExpression  <- ASYNC_FUNCTION BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE AsyncFunctionBody RBRACE
+AsyncGeneratorExpression <- ASYNC_FUNCTION STAR BindingIdentifier? LPAREN FormalParameters RPAREN LBRACE AsyncGeneratorBody RBRACE
+
+
+# =============================================================================
+# Section 7: Destructuring / Binding Patterns
+# =============================================================================
+
+BindingPattern <- ObjectBindingPattern / ArrayBindingPattern
+
+ObjectBindingPattern <- LBRACE RBRACE
+                      / LBRACE BindingRestProperty RBRACE
+                      / LBRACE BindingPropertyList COMMA BindingRestProperty RBRACE
+                      / LBRACE BindingPropertyList COMMA? RBRACE
+
+BindingPropertyList <- BindingProperty (COMMA BindingProperty)*
+BindingProperty     <- PropertyName COLON BindingElement
+                     / SingleNameBinding
+
+BindingRestProperty <- DOTDOTDOT BindingIdentifier
+
+ArrayBindingPattern <- LBRACKET RBRACKET
+                     / LBRACKET BindingRestElement RBRACKET
+                     / LBRACKET BindingElementList COMMA BindingRestElement RBRACKET
+                     / LBRACKET BindingElementList COMMA? RBRACKET
+
+BindingElementList <- BindingElisionElement (COMMA BindingElisionElement)*
+BindingElisionElement <- Elision? BindingElement
+
+BindingElement <- BindingPattern Initializer?
+                / SingleNameBinding
+
+SingleNameBinding <- BindingIdentifier Initializer?
+
+BindingRestElement <- DOTDOTDOT (BindingPattern / BindingIdentifier)
+
+BindingIdentifier <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  !ReservedWord IdentifierName S)
+
+LabelIdentifier <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  !ReservedWord IdentifierName S)
+
+
+# =============================================================================
+# Section 8: Template Literals
+# =============================================================================
+
+TemplateLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  NoSubstitutionTemplate)
+                 / TemplateHead Expression (TemplateMiddle Expression)* TemplateTail
+
+NoSubstitutionTemplate <- '`' TemplateCharacters? '`' S
+
+TemplateHead   <- '`' TemplateCharacters? '${' S
+TemplateMiddle <- '}' TemplateCharacters? '${' S
+TemplateTail   <- '}' TemplateCharacters? '`' S
+
+TemplateCharacters <- TemplateCharacter+
+TemplateCharacter  <- '$' !'{' / '\\' TemplateEscapeSequence / LineContinuation / ![`$\\] .
+
+TemplateEscapeSequence <- SingleEscapeCharacter
+                        / '0' ![0-9]
+                        / HexEscapeSequence
+                        / UnicodeEscapeSequence
+                        / .
+
+
+# =============================================================================
+# Section 9: Regular Expression Literals
+# =============================================================================
+
+RegularExpressionLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  '/' RegExpBody '/' RegExpFlags S)
+
+RegExpBody  <- RegExpFirstChar RegExpChar*
+RegExpFirstChar <- ![*\\/\[] RegExpNonTerminator
+                 / RegExpBackslashSequence
+                 / RegExpClass
+RegExpChar <- ![/\\\[] RegExpNonTerminator
+            / RegExpBackslashSequence
+            / RegExpClass
+RegExpBackslashSequence <- '\\' RegExpNonTerminator
+RegExpClass <- '[' RegExpClassChar* ']'
+RegExpClassChar <- ![\]\\] RegExpNonTerminator
+                 / RegExpBackslashSequence
+RegExpNonTerminator <- !LineTerminator .
+RegExpFlags <- [gimsuvdy]*
+
+
+# =============================================================================
+# Section 10: Lexical — Identifiers
+# =============================================================================
+
+IdentifierName <- IdentStart IdentPart*
+
+IdentStart <- [a-zA-Z_$\200-\377]
+            / UnicodeEscapeSequence
+
+IdentPart  <- IdentStart / [0-9]
+
+# Unicode escape in identifiers
+UnicodeEscapeSequence <- '\\u' HexDigit HexDigit HexDigit HexDigit
+                       / '\\u{' HexDigit+ '}'
+
+# --- Reserved Words ---
+ReservedWord <- ( 'break' / 'case' / 'catch' / 'continue' / 'debugger'
+               / 'default' / 'delete' / 'do' / 'else' / 'enum'
+               / 'export' / 'extends' / 'false' / 'finally' / 'for'
+               / 'function' / 'if' / 'import' / 'in' / 'instanceof'
+               / 'new' / 'null' / 'return' / 'super' / 'switch'
+               / 'this' / 'throw' / 'true' / 'try' / 'typeof'
+               / 'var' / 'void' / 'while' / 'with'
+               / 'yield' / 'await' / 'let' / 'const' / 'class' ) !IdentPart
+
+
+# =============================================================================
+# Section 11: Lexical — Numeric Literals
+# =============================================================================
+
+NumericLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  HexIntegerLiteral)
+                / OctalIntegerLiteral
+                / BinaryIntegerLiteral
+                / LegacyOctalLiteral
+                / DecimalLiteral
+
+# Decimal: 123, 1.5, .5, 1e10, 1.5e-3, with optional BigInt 'n'
+DecimalLiteral <- DecimalIntegerLiteral '.' DecimalDigits? ExponentPart? BigIntSuffix? S
+                / '.' DecimalDigits ExponentPart? S
+                / DecimalIntegerLiteral ExponentPart? BigIntSuffix? S
+
+DecimalIntegerLiteral <- '0' !DecimalDigit
+                       / NonZeroDigit (NumericSeparator? DecimalDigit)*
+
+DecimalDigits <- DecimalDigit (NumericSeparator? DecimalDigit)*
+DecimalDigit  <- [0-9]
+NonZeroDigit  <- [1-9]
+NumericSeparator <- '_'
+ExponentPart <- [eE] [+\-]? DecimalDigits
+BigIntSuffix <- 'n'
+
+# Hex: 0xFF
+HexIntegerLiteral <- '0' [xX] HexDigits BigIntSuffix? S
+HexDigits <- HexDigit (NumericSeparator? HexDigit)*
+HexDigit  <- [0-9a-fA-F]
+
+# Octal: 0o77
+OctalIntegerLiteral <- '0' [oO] OctalDigits BigIntSuffix? S
+OctalDigits <- OctalDigit (NumericSeparator? OctalDigit)*
+OctalDigit  <- [0-7]
+
+# Legacy octal: 0777 (sloppy mode only, syntax error in strict/modules)
+LegacyOctalLiteral <- '0' [0-9]+ S
+
+# Binary: 0b1010
+BinaryIntegerLiteral <- '0' [bB] BinaryDigits BigIntSuffix? S
+BinaryDigits <- BinaryDigit (NumericSeparator? BinaryDigit)*
+BinaryDigit  <- [01]
+
+
+# =============================================================================
+# Section 12: Lexical — String Literals
+# =============================================================================
+
+StringLiteral <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  SingleStringLiteral / DoubleStringLiteral)
+
+SingleStringLiteral <- ['] SingleStringChar* ['] S
+SingleStringChar    <- '\\' EscapeSequence
+                     / LineContinuation
+                     / !['\\\n\r] .
+
+DoubleStringLiteral <- ["] DoubleStringChar* ["] S
+DoubleStringChar    <- '\\' EscapeSequence
+                     / LineContinuation
+                     / !["\\\n\r] .
+
+EscapeSequence <- SingleEscapeCharacter
+                / '0' ![0-9]
+                / HexEscapeSequence
+                / UnicodeEscapeSequence
+                / .
+
+SingleEscapeCharacter <- ['"\\bfnrtv]
+
+HexEscapeSequence <- 'x' HexDigit HexDigit
+
+LineContinuation <- '\\' LineTerminatorSequence
+
+
+# =============================================================================
+# Section 13: Lexical — Whitespace, Comments, Line Terminators
+# =============================================================================
+
+# S is the main spacing rule — consumed after every token
+S <- (WhiteSpace / LineTerminatorSequence / Comment)*
+
+WhiteSpace <- [ \t] / '\013' / '\014' / '\302\240' / '\357\273\277'
+
+LineTerminator <- [\n\r]
+LineTerminatorSequence <- '\r\n' / '\r' / '\n'
+
+Comment <- MultiLineComment / SingleLineComment
+SingleLineComment <- '//' (!LineTerminator .)* 
+MultiLineComment  <- '/*' (!'*/' .)* '*/'
+HashbangComment   <- '#!' (!LineTerminator .)*
+
+# --- Automatic Semicolon Insertion ---
+EOS <- SEMI / &RBRACE / &EndOfFile / LineTerminatorPresent
+
+# Check if there's a line terminator in the preceding whitespace
+# This is an approximation: we look for a newline before the next token
+LineTerminatorPresent <- S &.
+
+EndOfFile <- !.
+
+# --- Private Identifier ---
+PrivateIdentifier <- %!(MISSING CLOSE BRACE)s}%!(EXTRA  '#' IdentifierName S)
+
+
+# =============================================================================
+# Section 14: Token Rules (Keywords & Punctuators)
+# =============================================================================
+
+# Keywords — each consumes trailing spacing and ensures not part of identifier
+ASYNC          <- 'async' !IdentPart S
+ASYNC_FUNCTION <- 'async' !IdentPart S 'function' !IdentPart S
+AWAIT          <- 'await' !IdentPart S
+BREAK          <- 'break' !IdentPart S
+CASE           <- 'case' !IdentPart S
+CATCH          <- 'catch' !IdentPart S
+CLASS          <- 'class' !IdentPart S
+CONST          <- 'const' !IdentPart S
+CONTINUE       <- 'continue' !IdentPart S
+DEBUGGER       <- 'debugger' !IdentPart S
+DEFAULT        <- 'default' !IdentPart S
+DELETE         <- 'delete' !IdentPart S
+DO             <- 'do' !IdentPart S
+ELSE           <- 'else' !IdentPart S
+EXPORT         <- 'export' !IdentPart S
+EXTENDS        <- 'extends' !IdentPart S
+FALSE          <- 'false' !IdentPart S
+FINALLY        <- 'finally' !IdentPart S
+FOR            <- 'for' !IdentPart S
+FROM           <- 'from' !IdentPart S
+FUNCTION       <- 'function' !IdentPart S
+GET            <- 'get' !IdentPart S
+IF             <- 'if' !IdentPart S
+IMPORT         <- 'import' !IdentPart S
+IN_KW          <- 'in' !IdentPart S
+INSTANCEOF     <- 'instanceof' !IdentPart S
+LET            <- 'let' !IdentPart S
+NEW            <- 'new' !IdentPart S
+NULL           <- 'null' !IdentPart S
+OF             <- 'of' !IdentPart S
+RETURN         <- 'return' !IdentPart S
+SET            <- 'set' !IdentPart S
+STATIC         <- 'static' !IdentPart S
+SUPER          <- 'super' !IdentPart S
+SWITCH         <- 'switch' !IdentPart S
+THIS           <- 'this' !IdentPart S
+THROW          <- 'throw' !IdentPart S
+TRUE           <- 'true' !IdentPart S
+TRY            <- 'try' !IdentPart S
+TYPEOF         <- 'typeof' !IdentPart S
+VAR            <- 'var' !IdentPart S
+VOID           <- 'void' !IdentPart S
+WHILE          <- 'while' !IdentPart S
+WITH           <- 'with' !IdentPart S
+YIELD          <- 'yield' !IdentPart S
+USING          <- 'using' !IdentPart S
+AWAIT_USING    <- 'await' !IdentPart S 'using' !IdentPart S
+AS             <- 'as' !IdentPart S
+IN             <- 'in' !IdentPart S
+ACCESSOR       <- 'accessor' !IdentPart S
+ASSERT         <- 'assert' !IdentPart S
+
+# Punctuators — longest match first within each group
+LBRACE   <- '{' S
+RBRACE   <- '}' S
+LPAREN   <- '(' S
+RPAREN   <- ')' S
+LBRACKET <- '[' S
+RBRACKET <- ']' S
+SEMI     <- ';' S
+COMMA    <- ',' S
+COLON    <- ':' S
+DOT      <- '.' !'.' S
+DOTDOTDOT <- '...' S
+ARROW    <- '=>' S
+STAR     <- '*' !'=' S
+QUESTION <- '?' !'?' !'.' S
+AT       <- '@' S
+ASSIGN   <- '=' !'>' !'=' S
+
+OPTCHAIN <- '?.' S
+NULLISH  <- '??' S
+OR       <- '||' !'=' S
+AND      <- '&&' !'=' S
+BITOR    <- '|' !'|' !'=' S
+BITXOR   <- '^' !'=' S
+BITAND   <- '&' !'&' !'=' S
+POWER    <- '**' !'=' S
+
+

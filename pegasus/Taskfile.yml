@@ -1,0 +1,309 @@
+# https://taskfile.dev
+# Pegasus PEG Parser CLI - Taskfile
+# All CLI features: --json, --tree, --no-code, --treesitter
+
+version: '3'
+
+vars:
+  ODIN: odin
+  COLLECTION: -collection:pegasus=./lib
+  OUT: bin/pegasus
+
+tasks:
+
+# =============================================================================
+# Build & Run
+# =============================================================================
+
+  run:
+    desc: Build and run the CLI
+    cmds:
+      - mkdir -p bin
+      - '{{.ODIN}} run cli {{.COLLECTION}} {{.CLI_ARGS}} -out:{{.OUT}}'
+    sources:
+      - ./cli/**/*.odin
+      - ./lib/**/*.odin
+    aliases:
+      - r
+
+  build:
+    desc: Build optimized CLI binary
+    cmds:
+      - mkdir -p bin
+      - '{{.ODIN}} build cli {{.COLLECTION}} -o:speed -out:{{.OUT}}'
+    sources:
+      - ./cli/**/*.odin
+      - ./lib/**/*.odin
+    generates:
+      - ./{{.OUT}}
+    aliases:
+      - b
+
+# =============================================================================
+# CLI Usage Examples (New Features)
+# =============================================================================
+
+  parse:
+    desc: Parse a file (basic usage)
+    cmds:
+      - task: build
+      - '{{.OUT}} {{.FILE}}'
+    vars:
+      FILE: '{{.FILE | default "examples/javascript/simple.js"}}'
+    aliases:
+      - p
+
+  parse:json:
+    desc: Parse file and output as JSON
+    cmds:
+      - task: build
+      - '{{.OUT}} {{.FILE}} --json'
+    vars:
+      FILE: '{{.FILE | default "examples/javascript/simple.js"}}'
+    aliases:
+      - pj
+
+  parse:tree:
+    desc: Show only the capture tree (no summary box)
+    cmds:
+      - task: build
+      - '{{.OUT}} {{.FILE}} --tree'
+    vars:
+      FILE: '{{.FILE | default "examples/javascript/simple.js"}}'
+    aliases:
+      - pt
+
+  parse:treesitter:
+    desc: Parse with Tree-sitter compatible output
+    cmds:
+      - task: build
+      - '{{.OUT}} {{.FILE}} --json --treesitter'
+    vars:
+      FILE: '{{.FILE | default "examples/javascript/simple.js"}}'
+    aliases:
+      - pts
+
+  parse:clean:
+    desc: Parse without source code snippets in tree
+    cmds:
+      - task: build
+      - '{{.OUT}} {{.FILE}} --tree --no-code'
+    vars:
+      FILE: '{{.FILE | default "examples/javascript/simple.js"}}'
+
+  parse:full:
+    desc: Parse with full tree output (all options)
+    cmds:
+      - task: build
+      - '{{.OUT}} {{.FILE}} --json --treesitter --no-code'
+    vars:
+      FILE: '{{.FILE | default "examples/javascript/simple.js"}}'
+
+# =============================================================================
+# Testing
+# =============================================================================
+
+  test:
+    desc: "Run tests (usage: task test, task test -- lib/charset)"
+    cmds:
+      - '{{.ODIN}} test {{.CLI_ARGS | default "lib"}} {{.COLLECTION}}'
+    aliases:
+      - t
+
+  test:all:
+    desc: Run all test suites
+    cmds:
+      - '{{.ODIN}} test lib {{.COLLECTION}}'
+      - '{{.ODIN}} test lib/charset {{.COLLECTION}}'
+      - '{{.ODIN}} test lib/input {{.COLLECTION}}'
+      - '{{.ODIN}} test lib/memo {{.COLLECTION}}'
+    aliases:
+      - ta
+
+  test:js:
+    desc: Test JavaScript grammar with real files
+    cmds:
+      - task: build
+      - 'echo "Testing JavaScript files..."'
+      - 'for f in examples/javascript/*.js; do echo "  $f"; {{.OUT}} "$f" --json > /dev/null && echo "    ✅ OK" || echo "    ❌ FAIL"; done'
+
+# =============================================================================
+# Benchmarks
+# =============================================================================
+
+  benchmark:
+    desc: Run performance benchmarks (large inputs)
+    cmds:
+      - echo "=== Pegasus Benchmarks ==="
+      - '{{.ODIN}} test lib {{.COLLECTION}} -o:speed -define:BENCHMARK=true'
+    sources:
+      - ./lib/**/*.odin
+    aliases:
+      - bench
+
+  benchmark:tree-sitter:
+    desc: Benchmark against tree-sitter performance
+    cmds:
+      - task: build
+      - 'echo "=== Comparing with tree-sitter ==="'
+      - 'echo "Pegasus: $(time {{.OUT}} examples/javascript/simple.js --json --treesitter)"'
+      - 'echo "Tree-sitter: $(time tree-sitter parse examples/javascript/simple.js)"'
+
+# =============================================================================
+# Version Management
+# =============================================================================
+
+  version:
+    desc: Show current version
+    cmds:
+      - 'grep "VERSION ::" cli/types.odin'
+      - 'echo "Run: ./scripts/bump-version.sh [major|minor|patch|auto]"'
+    aliases:
+      - v
+
+  version:bump:
+    desc: Bump version (auto-detect from commits)
+    cmds:
+      - './scripts/bump-version.sh auto'
+
+  version:patch:
+    desc: Bump patch version
+    cmds:
+      - './scripts/bump-version.sh patch'
+
+  version:minor:
+    desc: Bump minor version
+    cmds:
+      - './scripts/bump-version.sh minor'
+
+  version:major:
+    desc: Bump major version
+    cmds:
+      - './scripts/bump-version.sh major'
+
+# =============================================================================
+# Release
+# =============================================================================
+
+  release:
+    desc: Full release workflow (bump + tag + push)
+    cmds:
+      - task: version:bump
+      - |
+        VERSION=$(grep -o 'VERSION :: "[^"]*"' cli/types.odin | sed 's/VERSION :: "\(.*\)"/\1/')
+        git add -A
+        git commit -m "chore(release): v$VERSION"
+        git tag -a "v$VERSION" -m "Release v$VERSION"
+        echo "✅ Tagged v$VERSION"
+        echo "Run: git push && git push --tags"
+
+# =============================================================================
+# Installation
+# =============================================================================
+
+  cli:install:
+    desc: Install CLI to /usr/local/bin (requires sudo)
+    cmds:
+      - task: build
+      - 'sudo cp {{.OUT}} /usr/local/bin/pegasus'
+      - 'echo "✅ Installed to /usr/local/bin/pegasus"'
+
+  cli:uninstall:
+    desc: Remove CLI from /usr/local/bin
+    cmds:
+      - 'sudo rm -f /usr/local/bin/pegasus'
+      - 'echo "✅ Uninstalled from /usr/local/bin"'
+
+# =============================================================================
+# Maintenance
+# =============================================================================
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -rf ./bin
+    aliases:
+      - c
+
+  format:
+    desc: Format all Odin source files
+    cmds:
+      - 'find . -name "*.odin" -exec odin fmt -w {} \;'
+    aliases:
+      - fmt
+
+  check:
+    desc: Check code compiles without errors
+    cmds:
+      - '{{.ODIN}} check cli {{.COLLECTION}}'
+      - '{{.ODIN}} check lib {{.COLLECTION}}'
+
+# =============================================================================
+# Documentation
+# =============================================================================
+
+  docs:help:
+    desc: Show CLI help
+    cmds:
+      - task: build
+      - '{{.OUT}} --help'
+
+  compare:treesitter:
+    desc: Compare Pegasus vs Tree-sitter output side-by-side
+    cmds:
+      - task: build
+      - './compare_with_treesitter.sh {{.FILE}}'
+    vars:
+      FILE: '{{.FILE | default "/tmp/test_compare.js"}}'
+    aliases:
+      - cmp
+
+  docs:examples:
+    desc: Show usage examples
+    cmds:
+      - |
+        echo "=========================================="
+        echo "  Pegasus CLI - Usage Examples"
+        echo "=========================================="
+        echo ""
+        echo "Basic parsing:"
+        echo "  task parse FILE=path/to/file.js"
+        echo "  ./bin/pegasus file.js"
+        echo ""
+        echo "JSON output:"
+        echo "  task parse:json FILE=file.js"
+        echo "  ./bin/pegasus file.js --json"
+        echo ""
+        echo "Tree-sitter compatible:"
+        echo "  task parse:treesitter FILE=file.js"
+        echo "  ./bin/pegasus file.js --json --treesitter"
+        echo ""
+        echo "Clean tree (no code):"
+        echo "  task parse:clean FILE=file.js"
+        echo "  ./bin/pegasus file.js --tree --no-code"
+        echo ""
+        echo "Compare with Tree-sitter:"
+        echo "  task compare:treesitter FILE=file.js"
+        echo "  ./compare_with_treesitter.sh file.js"
+        echo ""
+        echo "Available flags:"
+        echo "  --json, -j          Output as JSON"
+        echo "  --tree, -t          Show only tree"
+        echo "  --no-code, -nc      Hide source snippets"
+        echo "  --treesitter, -ts   Tree-sitter compatible names"
+        echo ""
+        echo "Grammar auto-detection:"
+        echo "  .js, .mjs, .cjs, .jsx → JavaScript"
+        echo "  .json                  → JSON"
+        echo "  .peg, .pegasus         → PEG Grammar"
+        echo "  .html, .xml             → XML/HTML"
+        echo "=========================================="
+
+# =============================================================================
+# Default
+# =============================================================================
+
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list

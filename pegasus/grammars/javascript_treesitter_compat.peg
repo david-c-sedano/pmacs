@@ -1,0 +1,158 @@
+# =============================================================================
+# JavaScript Grammar - Tree-sitter Compatible (Simplified)
+# Generates AST structure matching tree-sitter-javascript
+# =============================================================================
+
+# Entry point
+Program <- { HashbangComment? S StatementList EndOfFile }
+
+# Statement list
+StatementList <- { StatementItem* }
+StatementItem <- { expression_statement }
+
+# Expression statement - tree-sitter: expression_statement
+expression_statement <- { { Expression } { EOS } }
+
+# Expression hierarchy
+Expression <- { assignment_expression }
+
+# Assignment
+assignment_expression <- { { unary_expression } { ASSIGN } { assignment_expression }
+                     / { conditional_expression } }
+
+# Conditional (ternary)
+conditional_expression <- { { logical_or_expression } { QUESTION } { Expression } { COLON } { assignment_expression }
+                        / logical_or_expression }
+
+# Binary expressions
+logical_or_expression <- { { logical_and_expression } { OR logical_and_expression }* }
+logical_and_expression <- { { bitwise_or_expression } { AND bitwise_or_expression }* }
+bitwise_or_expression <- { { bitwise_xor_expression } { BITOR bitwise_xor_expression }* }
+bitwise_xor_expression <- { { bitwise_and_expression } { BITXOR bitwise_and_expression }* }
+bitwise_and_expression <- { { equality_expression } { BITAND equality_expression }* }
+equality_expression <- { { relational_expression } { EQUALITY_OP relational_expression }* }
+relational_expression <- { { shift_expression } { RELATIONAL_OP shift_expression }* }
+shift_expression <- { { additive_expression } { SHIFT_OP additive_expression }* }
+additive_expression <- { { multiplicative_expression } { ADDITIVE_OP multiplicative_expression }* }
+multiplicative_expression <- { { unary_expression } { MULTIPLICATIVE_OP unary_expression }* }
+
+# Unary
+unary_expression <- { { UNARY_OP } { unary_expression } / update_expression }
+
+# Update (++/--)
+update_expression <- { { left_hand_side_expression } { UPDATE_OP } / left_hand_side_expression }
+
+# Left-hand side (calls and members)
+left_hand_side_expression <- { primary_expression { call_expression / member_access }* }
+
+# Call expression
+call_expression <- { { LPAREN } { argument_list } { RPAREN } }
+
+# Member access
+call_expression <- { { LPAREN } { argument_list } { RPAREN } }
+
+# Member access with DOT
+member_access <- { DOT { property_identifier } }
+
+# Computed member [expr]
+computed_member <- { LBRACKET { Expression } RBRACKET }
+
+# Primary expressions
+primary_expression <- { THIS / SUPER / literal / identifier / array / object / LPAREN Expression RPAREN / new_expression }
+
+# New expression
+new_expression <- { NEW left_hand_side_expression }
+
+# Identifier
+identifier <- { IdentifierName }
+
+# Property identifier (after DOT)
+property_identifier <- { IdentifierName }
+
+# Literals
+literal <- { null / boolean / number / string / regex }
+
+null <- { NULL }
+boolean <- { TRUE / FALSE }
+number <- { DECIMAL_LITERAL / HEX_LITERAL }
+string <- { SINGLE_STRING / DOUBLE_STRING }
+regex <- { REGEX_LITERAL }
+
+# Array - tree-sitter: array
+array <- { LBRACKET { array_element* } RBRACKET }
+array_element <- { Expression / spread_element }
+spread_element <- { DOTDOTDOT Expression }
+
+# Object - tree-sitter: object
+object <- { LBRACE { pair* } RBRACE }
+pair <- { { property_name } COLON { Expression } / shorthand_property_identifier }
+shorthand_property_identifier <- { identifier }
+property_name <- { identifier / string / number }
+
+# Argument list - tree-sitter: arguments contains children directly
+argument_list <- { argument_item* }
+argument_item <- { Expression / spread_element }
+
+# Tokens
+ASSIGN <- { '=' !'=' S }
+QUESTION <- { '?' S }
+COLON <- { ':' S }
+DOT <- { '.' S }
+COMMA <- { ',' S }
+SEMI <- { ';' S }
+LPAREN <- { '(' S }
+RPAREN <- { ')' S }
+LBRACKET <- { '[' S }
+RBRACKET <- { ']' S }
+LBRACE <- { '{' S }
+RBRACE <- { '}' S }
+
+# Operators
+OR <- { '||' S }
+AND <- { '&&' S }
+BITOR <- { '|' !'|' S }
+BITXOR <- { '^' S }
+BITAND <- { '&' !'&' S }
+EQUALITY_OP <- { '===' S / '!==' S / '==' S / '!=' S }
+RELATIONAL_OP <- { '<=' S / '>=' S / '<' S / '>' S }
+SHIFT_OP <- { '>>>' S / '>>' S / '<<' S }
+ADDITIVE_OP <- { '+' S / '-' S }
+MULTIPLICATIVE_OP <- { '*' S / '/' S / '%' S }
+UNARY_OP <- { '!' S / '~' S / '+' S / '-' S / TYPEOF / VOID / DELETE }
+UPDATE_OP <- { '++' S / '--' S }
+
+# Keywords
+THIS <- { 'this' !IdentPart S }
+SUPER <- { 'super' !IdentPart S }
+NEW <- { 'new' !IdentPart S }
+TYPEOF <- { 'typeof' !IdentPart S }
+VOID <- { 'void' !IdentPart S }
+DELETE <- { 'delete' !IdentPart S }
+TRUE <- { 'true' !IdentPart S }
+FALSE <- { 'false' !IdentPart S }
+NULL <- { 'null' !IdentPart S }
+
+# Literals
+SINGLE_STRING <- { "'" [^'\\]* "'" S }
+DOUBLE_STRING <- { '"' [^"\\]* '"' S }
+DECIMAL_LITERAL <- { [0-9]+ ('.' [0-9]+)? S / '.' [0-9]+ S }
+HEX_LITERAL <- { '0x' [0-9a-fA-F]+ S }
+REGEX_LITERAL <- { '/' [^/\\]+ '/' [gimsuy]* S }
+
+# Whitespace
+S <- { (WhiteSpace / LineTerminator / Comment)* }
+WhiteSpace <- { [ \t\r\n] / '\013' / '\014' }
+LineTerminator <- { '\r\n' / '\r' / '\n' }
+Comment <- { '//' [^\r\n]* / '/*' (!'*/' .)* '*/' }
+HashbangComment <- { '#!' [^\r\n]* }
+EndOfFile <- !.
+
+# Identifiers
+IdentifierName <- { IdentStart IdentPart* }
+IdentStart <- { [a-zA-Z_$] / '\\' 'u' HexDigit{4} / '\\' 'u{' HexDigit+ '}' }
+IdentPart <- { IdentStart / [0-9] }
+HexDigit <- { [0-9a-fA-F] }
+PrivateIdentifier <- { '#' IdentifierName }
+
+# Reserved words check
+ReservedWord <- { 'break' / 'case' / 'catch' / 'class' / 'const' / 'continue' / 'debugger' / 'default' / 'delete' / 'do' / 'else' / 'enum' / 'export' / 'extends' / 'finally' / 'for' / 'function' / 'if' / 'import' / 'in' / 'instanceof' / 'new' / 'return' / 'super' / 'switch' / 'this' / 'throw' / 'try' / 'typeof' / 'var' / 'void' / 'while' / 'with' / 'let' / 'static' / 'yield' / 'await' } !IdentPart S

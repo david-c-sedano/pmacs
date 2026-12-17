@@ -1,0 +1,363 @@
+# =============================================================================
+# Tree-sitter Compatible JavaScript Grammar
+# Produces AST structure compatible with tree-sitter-javascript
+# =============================================================================
+
+# Entry point - matches tree-sitter's "program"
+program        <- HashbangComment? S { ModuleBody / ScriptBody } EndOfFile
+
+ScriptBody     <- StatementList
+ModuleBody     <- ModuleItem+
+
+ModuleItem     <- ImportDeclaration
+               / ExportDeclaration
+               / StatementListItem
+
+# =============================================================================
+# Statements - Tree-sitter style naming
+# =============================================================================
+
+StatementList     <- { StatementListItem+ }
+StatementListItem <- { Declaration / Statement }
+
+# Statement types must be captured individually for proper naming
+Statement <- Block
+           / VariableStatement
+           / EmptyStatement  
+           / IfStatement
+           / IterationStatement
+           / ContinueStatement
+           / BreakStatement
+           / ReturnStatement
+           / WithStatement
+           / SwitchStatement
+           / LabelledStatement
+           / ThrowStatement
+           / TryStatement
+           / DebuggerStatement
+           / ExpressionStatement
+
+# Block statement
+Block          <- { LBRACE } StatementList? { RBRACE }
+
+# Expression statement - tree-sitter calls this "expression_statement"
+ExpressionStatement <- { Expression } { EOS }
+
+# Variable statement - tree-sitter uses "variable_declaration"
+VariableStatement <- { VAR } { VariableDeclarationList } { EOS }
+
+VariableDeclarationList <- { VariableDeclaration (COMMA VariableDeclaration)* }
+
+# Variable declarator - tree-sitter style
+VariableDeclaration <- { BindingPattern Initializer?
+                         / BindingIdentifier Initializer? }
+
+# Lexical declarations (let/const)
+LexicalDeclaration <- { (LET / CONST) } { BindingList } { EOS }
+BindingList        <- { LexicalBinding (COMMA LexicalBinding)* }
+LexicalBinding     <- { BindingPattern Initializer
+                    / BindingIdentifier Initializer? }
+
+Initializer <- { ASSIGN } { AssignmentExpression }
+
+EmptyStatement <- { SEMI }
+
+# Control flow statements
+IfStatement <- { IF } { LPAREN } { Expression } { RPAREN } Statement (ELSE Statement)?
+
+IterationStatement <- DoWhileStatement / WhileStatement / ForStatement
+DoWhileStatement <- { DO } Statement { WHILE } { LPAREN } { Expression } { RPAREN } { EOS }
+WhileStatement <- { WHILE } { LPAREN } { Expression } { RPAREN } Statement
+
+ReturnStatement <- { RETURN } { (!%begin_line Expression)? } { EOS }
+BreakStatement    <- { BREAK } { (!%begin_line LabelIdentifier)? } { EOS }
+ContinueStatement <- { CONTINUE } { (!%begin_line LabelIdentifier)? } { EOS }
+ThrowStatement <- { THROW } { !%begin_line Expression } { EOS }
+TryStatement <- { TRY } Block (Catch Finally? / Finally)
+Catch        <- { CATCH } { LPAREN } { (BindingPattern / BindingIdentifier) } { RPAREN } Block
+Finally      <- { FINALLY } Block
+DebuggerStatement <- { DEBUGGER } { EOS }
+
+# =============================================================================
+# Declarations
+# =============================================================================
+
+Declaration <- HoistableDeclaration / ClassDeclaration / LexicalDeclaration / UsingDeclaration
+
+# Function declaration - tree-sitter style
+FunctionDeclaration <- { FUNCTION } { BindingIdentifier? } { LPAREN } { FormalParameters } { RPAREN } { LBRACE } { FunctionBody } { RBRACE }
+FunctionBody <- StatementList?
+FormalParameters <- { FunctionRestParameter / FormalParameterList COMMA? /  }
+FormalParameterList <- { FormalParameter (COMMA FormalParameter)* }
+FormalParameter     <- { BindingElement }
+FunctionRestParameter <- { DOTDOTDOT BindingElement }
+
+# Class declaration
+ClassDeclaration <- { DecoratorList? } { CLASS } { BindingIdentifier } { ClassTail }
+ClassTail <- { ClassHeritage? } { LBRACE } { ClassBody } { RBRACE }
+ClassHeritage <- { EXTENDS } { LeftHandSideExpression }
+ClassBody <- { ClassElement* }
+
+# =============================================================================
+# Expressions - Tree-sitter compatible
+# =============================================================================
+
+Expression <- { AssignmentExpression (COMMA AssignmentExpression)* }
+
+# Assignment expression
+AssignmentExpression <- { AsyncArrowFunction
+                      / ArrowFunction
+                      / YieldExpression
+                      / LeftHandSideExpression { AssignmentOperator } AssignmentExpression
+                      / ConditionalExpression }
+
+AssignmentOperator <- { '>>>=' S / '**=' S / '>>=' S / '<<=' S / '||=' S 
+                    / '&&=' S / '??=' S / '+=' S / '-=' S / '*=' S / '/=' S 
+                    / '%=' S / '|=' S / '^=' S / '&=' S / '=' !'=' S }
+
+# Conditional (ternary)
+ConditionalExpression <- { ShortCircuitExpression 
+                      (QUESTION AssignmentExpression COLON AssignmentExpression)? }
+
+# Logical operators
+ShortCircuitExpression <- { LogicalORExpression (NULLISH LogicalORExpression)* }
+LogicalORExpression <- { LogicalANDExpression (OR LogicalANDExpression)* }
+LogicalANDExpression <- { BitwiseORExpression (AND BitwiseORExpression)* }
+
+# Bitwise operators  
+BitwiseORExpression <- { BitwiseXORExpression (BITOR BitwiseXORExpression)* }
+BitwiseXORExpression <- { BitwiseANDExpression (BITXOR BitwiseANDExpression)* }
+BitwiseANDExpression <- { EqualityExpression (BITAND EqualityExpression)* }
+
+# Equality
+EqualityExpression <- { RelationalExpression (EqualityOp RelationalExpression)* }
+EqualityOp <- { '===' S / '!==' S / '==' S / '!=' S }
+
+# Relational
+RelationalExpression <- { ShiftExpression (RelationalOp ShiftExpression)* }
+RelationalOp <- { '<=' S / '>=' S / '<' S / '>' S / INSTANCEOF / IN_KW }
+
+# Shift
+ShiftExpression <- { AdditiveExpression (ShiftOp AdditiveExpression)* }
+ShiftOp <- { '>>>' !'=' S / '>>' !'=' S / '<<' !'=' S }
+
+# Additive/Multiplicative
+AdditiveExpression <- { MultiplicativeExpression (AdditiveOp MultiplicativeExpression)* }
+AdditiveOp <- { '+' ![+=] S / '-' ![-=] S }
+MultiplicativeExpression <- { ExponentiationExpression (MultiplicativeOp ExponentiationExpression)* }
+MultiplicativeOp <- { '**' !'=' S / '*' ![*=] S / '/' !'=' S / '%' !'=' S }
+
+# Exponentiation
+ExponentiationExpression <- { UnaryExpression (POWER ExponentiationExpression)? }
+
+# Unary expressions - tree-sitter captures each operator type
+UnaryExpression <- { DELETE UnaryExpression }
+                 / { VOID UnaryExpression }
+                 / { TYPEOF UnaryExpression }
+                 / { AWAIT UnaryExpression }
+                 / { PLUS_PLUS S UnaryExpression }
+                 / { MINUS_MINUS S UnaryExpression }
+                 / { '+' ![+=] S UnaryExpression }
+                 / { '-' ![-=] S UnaryExpression }
+                 / { '~' S UnaryExpression }
+                 / { '!' !'=' S UnaryExpression }
+                 / { PostfixExpression }
+
+# Postfix
+PostfixExpression <- { LeftHandSideExpression (!%begin_line (PLUS_PLUS / MINUS_MINUS) S)? }
+
+# =============================================================================
+# Call and Member Expressions - Tree-sitter style
+# =============================================================================n
+
+# Left-hand side - unified for call/member/new
+LeftHandSideExpression <- { (SuperCall / ImportCall / NewExpression / MemberExpression) LHSSuffix* }
+
+# New expression
+NewExpression <- { NEW NewExpression }
+              / { NEW MemberExpression Arguments }
+              / { NEW MemberExpression }
+
+# Member expression - tree-sitter separates property_identifier
+MemberExpression <- { (PrimaryExpression / SuperProperty / MetaProperty) MemberSuffix* }
+
+MemberSuffix <- { LBRACKET Expression RBRACKET }
+              / { DOT PropertyIdentifier }
+              / TemplateLiteral
+
+# Call expression - this is what tree-sitter calls "call_expression"
+SuperCall   <- { SUPER Arguments }
+ImportCall  <- { IMPORT Arguments }
+
+# Arguments - tree-sitter captures parens
+Arguments    <- { LPAREN ArgumentList? RPAREN }
+ArgumentList <- { ArgumentItem (COMMA ArgumentItem)* COMMA? }
+ArgumentItem <- { DOTDOTDOT AssignmentExpression }
+              / { AssignmentExpression }
+
+# =============================================================================
+# Primary Expressions
+# =============================================================================
+
+PrimaryExpression <- { "this" } / Identifier / Literal / ArrayLiteral / ObjectLiteral 
+                  / { LPAREN Expression RPAREN }
+
+# Identifier - tree-sitter uses "identifier"
+Identifier <- { !ReservedWord IdentifierName S }
+
+# Property identifier - tree-sitter uses "property_identifier" after dot
+PropertyIdentifier <- { IdentifierName S }
+
+# Literals - tree-sitter names
+Literal <- { NullLiteral / BooleanLiteral / NumericLiteral / StringLiteral 
+          / TemplateLiteral / RegularExpressionLiteral }
+
+NullLiteral    <- { NULL }
+BooleanLiteral <- { TRUE / FALSE }
+
+# Array literal - tree-sitter calls this "array"
+ArrayLiteral <- { LBRACKET Elision? RBRACKET }
+              / { LBRACKET ElementList (COMMA Elision?)? RBRACKET }
+
+ElementList <- { Elision? ArrayElement (COMMA Elision? ArrayElement)* }
+ArrayElement <- { SpreadElement / AssignmentExpression }
+SpreadElement <- { DOTDOTDOT AssignmentExpression }
+Elision <- { COMMA+ }
+
+# Object literal - tree-sitter calls this "object"
+ObjectLiteral <- { LBRACE RBRACE }
+               / { LBRACE PropertyDefinitionList COMMA? RBRACE }
+
+PropertyDefinitionList <- { PropertyDefinition (COMMA PropertyDefinition)* }
+
+# Property definition - tree-sitter style
+PropertyDefinition <- { PropertyName COLON AssignmentExpression }
+                    / { MethodDefinition }
+                    / { DOTDOTDOT AssignmentExpression }
+                    / { IdentifierReference }
+
+# Property name - tree-sitter differentiates computed vs literal
+PropertyName <- { LiteralPropertyName / ComputedPropertyName }
+LiteralPropertyName <- { IdentifierName S / StringLiteral / NumericLiteral }
+ComputedPropertyName <- { LBRACKET AssignmentExpression RBRACKET }
+
+# =============================================================================
+# Lexical Elements
+# =============================================================================
+
+IdentifierReference <- { !ReservedWord IdentifierName S }
+IdentifierName <- { IdentStart IdentPart* }
+
+StringLiteral <- { SingleStringLiteral / DoubleStringLiteral }
+SingleStringLiteral <- { ['] SingleStringChar* ['] S }
+DoubleStringLiteral <- { ["] DoubleStringChar* ["] S }
+
+NumericLiteral <- { HexIntegerLiteral / OctalIntegerLiteral / BinaryIntegerLiteral 
+                / LegacyOctalLiteral / DecimalLiteral }
+
+DecimalLiteral <- { DecimalIntegerLiteral '.' DecimalDigits? ExponentPart? BigIntSuffix? S }
+                / { '.' DecimalDigits ExponentPart? S }
+                / { DecimalIntegerLiteral ExponentPart? BigIntSuffix? S }
+
+# Template literals
+TemplateLiteral <- { NoSubstitutionTemplate }
+                 / { TemplateHead Expression (TemplateMiddle Expression)* TemplateTail }
+
+# =============================================================================
+# Token Rules
+# =============================================================================
+
+# Operators and punctuation - captured as nodes for tree-sitter compatibility
+DOT          <- { '.' S }
+COMMA        <- { ',' S }
+SEMI         <- { [;] / &RBRACE / &EndOfFile / LineTerminatorPresent }
+COLON        <- { ':' S }
+LPAREN       <- { '(' S }
+RPAREN       <- { ')' S }
+LBRACE       <- { '{' S }
+RBRACE       <- { '}' S }
+LBRACKET     <- { '[' S }
+RBRACKET     <- { ']' S }
+ASSIGN       <- { '=' !'=' S }
+PLUS_PLUS    <- { '++' }
+MINUS_MINUS  <- { '--' }
+QUESTION     <- { '?' S }
+POWER        <- { '**' !'=' S }
+OR           <- { '||' S }
+AND          <- <- { '&&' S }
+NULLISH      <- { '??' S }
+BITOR        <- { '|' !'|' S }
+BITXOR       <- { '^' S }
+BITAND       <- { '&' !'&' S }
+
+# Keywords
+ASYNC          <- { 'async' !IdentPart S }
+AWAIT          <- { 'await' !IdentPart S }
+BREAK          <- { 'break' !IdentPart S }
+CASE           <- { 'case' !IdentPart S }
+CATCH          <- { 'catch' !IdentPart S }
+CLASS          <- { 'class' !IdentPart S }
+CONST          <- { 'const' !IdentPart S }
+CONTINUE       <- { 'continue' !IdentPart S }
+DEBUGGER       <- { 'debugger' !IdentPart S }
+DEFAULT        <- { 'default' !IdentPart S }
+DELETE         <- { 'delete' !IdentPart S }
+DO             <- { 'do' !IdentPart S }
+ELSE           <- { 'else' !IdentPart S }
+EXPORT         <- { 'export' !IdentPart S }
+EXTENDS        <- { 'extends' !IdentPart S }
+FALSE          <- { 'false' !IdentPart S }
+FINALLY        <- { 'finally' !IdentPart S }
+FOR            <- { 'for' !IdentPart S }
+FROM           <- { 'from' !IdentPart S }
+FUNCTION       <- { 'function' !IdentPart S }
+IF             <- { 'if' !IdentPart S }
+IMPORT         <- { 'import' !IdentPart S }
+IN_KW          <- { 'in' !IdentPart S }
+INSTANCEOF     <- { 'instanceof' !IdentPart S }
+LET            <- { 'let' !IdentPart S }
+NEW            <- { 'new' !IdentPart S }
+NULL           <- { 'null' !IdentPart S }
+OF             <- { 'of' !IdentPart S }
+RETURN         <- { 'return' !IdentPart S }
+SUPER          <- { 'super' !IdentPart S }
+SWITCH         <- { 'switch' !IdentPart S }
+THIS           <- { 'this' !IdentPart S }
+THROW          <- { 'throw' !IdentPart S }
+TRUE           <- { 'true' !IdentPart S }
+TRY            <- { 'try' !IdentPart S }
+TYPEOF         <- { 'typeof' !IdentPart S }
+VAR            <- { 'var' !IdentPart S }
+VOID           <- { 'void' !IdentPart S }
+WHILE          <- { 'while' !IdentPart S }
+WITH           <- { 'with' !IdentPart S }
+YIELD          <- { 'yield' !IdentPart S }
+
+# Whitespace
+S <- (WhiteSpace / LineTerminatorSequence / Comment)*
+WhiteSpace <- [ \t] / '\013' / '\014' / '\302\240' / '\357\273\277'
+LineTerminator <- [\n\r]
+LineTerminatorSequence <- '\r\n' / '\r' / '\n'
+
+Comment <- MultiLineComment / SingleLineComment
+SingleLineComment <- { '//' (!LineTerminator .)* }
+MultiLineComment  <- { '/*' (!'*/' .)* '*/' }
+HashbangComment   <- { '#!' (!LineTerminator .)* }
+
+EndOfFile <- !.
+
+# Identifiers
+IdentStart <- [a-zA-Z_$] / '\\' UnicodeEscapeSequence
+IdentPart  <- IdentStart / [0-9]
+UnicodeEscapeSequence <- '\\u' HexDigit+ / '\\u{' HexDigit+ '}'
+HexDigit   <- [0-9a-fA-F]
+
+# Reserved words
+ReservedWord <- ( 'break' / 'case' / 'catch' / 'continue' / 'debugger'
+               / 'default' / 'delete' / 'do' / 'else' / 'enum'
+               / 'export' / 'extends' / 'false' / 'finally' / 'for'
+               / 'function' / 'if' / 'import' / 'in' / 'instanceof'
+               / 'new' / 'null' / 'return' / 'super' / 'switch'
+               / 'this' / 'throw' / 'true' / 'try' / 'typeof'
+               / 'var' / 'void' / 'while' / 'with'
+               / 'yield' / 'await' / 'let' / 'const' / 'class' ) !IdentPart

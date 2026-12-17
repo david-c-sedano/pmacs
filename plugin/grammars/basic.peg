@@ -1,0 +1,19 @@
+
+Source <- { (Comment / String / Number / Identifier / .)* } !.
+
+Comment      <- { LineComment / BlockComment }
+LineComment  <- ('//' / '#') (!'\n' .)*
+BlockComment <- '/*' (BlockComment / !('/*' / '*/') .)* ('*/' / !.)
+
+String       <- { DoubleString / SingleString }
+DoubleString <- '"' (Escape / !('"' / '\n') .)* '"'?
+SingleString <- "'" (Escape / !("'" / '\n') .)* "'"?
+Escape       <- '\\' !'\n' .
+
+Number   <- { '-'? (Hex / Decimal) } !IdentChar
+Hex      <- '0' [xX] [0-9a-fA-F]+
+Decimal  <- ([0-9]+ ('.' [0-9]*)? / '.' [0-9]+) Exponent?
+Exponent <- [eE] [+-]? [0-9]+
+
+Identifier <- [a-zA-Z_] IdentChar*
+IdentChar  <- [a-zA-Z0-9_]

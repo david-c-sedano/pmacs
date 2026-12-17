@@ -1,0 +1,219 @@
+
+// VIM EMULATION
+// More like a subset just so that my muscle memory doesn't go into too much of an upheaval 
+
+proc create_maps in
+    "global" ""       false create_mode
+    "normal" "global" false create_mode
+    "insert" "global" true  create_mode
+
+    "visual" "global" false create_mode
+
+    "operator"       "" false create_mode
+    "delete_pending" "operator" false create_mode
+    "yank_pending"   "operator" false create_mode
+end
+
+proc normal_mode in 
+    false set_cursor_blink
+    "normal" switch_mode 
+end
+
+proc insert_mode in 
+    true set_cursor_blink
+    "insert" switch_mode 
+end
+
+proc escape_insert_mode in
+    cursor_pos cursor_line line_pos > if
+        left
+    end
+    normal_mode
+end
+
+proc visual_mode in
+    right "visual" switch_mode
+end
+
+proc visual_cancel in
+    cursor_pos set_cursor_pos normal_mode
+end
+
+proc visual_delete in 
+    cut normal_mode 
+end
+
+proc visual_yank in
+    selection_start let pos in
+        copy pos set_cursor_pos
+    end
+    normal_mode
+end
+
+const VIM_DELETE 1 end
+const VIM_YANK   2 end
+
+var vim_operator int end
+proc vim_delete_pending in VIM_DELETE vim_operator ! "delete_pending" switch_mode end
+proc vim_yank_pending   in VIM_YANK   vim_operator ! "yank_pending"   switch_mode end
+
+proc vim_apply_operator in
+    vim_operator @ 0 vim_operator !
+    normal_mode
+    
+    dup VIM_DELETE = if drop cut return end
+
+    VIM_YANK = if
+        selection_start let pos in
+            copy pos set_cursor_pos
+        end
+    end
+end
+
+proc vim_cancel_operator in
+    0 vim_operator !
+    normal_mode
+end
+
+proc vim_op_w in select_word_right vim_apply_operator end
+proc vim_op_b in select_word_left  vim_apply_operator end
+proc vim_op_h in select_left       vim_apply_operator end
+proc vim_op_l in select_right      vim_apply_operator end
+proc vim_op_0 in select_line_start vim_apply_operator end
+proc vim_op_$ in select_line_end   vim_apply_operator end 
+
+proc vim_op_e in
+    select_word_end if
+        vim_apply_operator
+    else
+        vim_cancel_operator
+    end
+end
+
+proc vim_a in
+    right
+    insert_mode
+end
+
+proc vim_dd in
+    select_hard_line vim_apply_operator
+end
+ 
+proc vim_yy in
+    select_hard_line
+    copy
+    line_start
+    vim_cancel_operator
+end
+
+proc visual_word_end in select_word_end drop end
+
+proc visual_indent in false shift_selected_lines normal_mode end
+proc visual_dedent in true  shift_selected_lines normal_mode end
+
+proc set_keys in
+    // having *scratch* be universally accessible very important actually
+    "normal" "Ctrl+Space"  "hsplit_scratch" bind
+    "normal" "Shift+Space" "vsplit_scratch" bind
+
+    "global" "Ctrl+Q" "unsplit"   bind
+    "global" "Ctrl+S" "save_file" bind
+
+    "global" "Left"            "left"             bind_repeat
+    "global" "Shift+Left"      "select_left"      bind_repeat
+    "global" "Ctrl+Left"       "word_left"        bind_repeat
+    "global" "Ctrl+Shift+Left" "select_word_left" bind_repeat
+
+    "global" "Right"            "right"             bind_repeat
+    "global" "Shift+Right"      "select_right"      bind_repeat
+    "global" "Ctrl+Right"       "word_right"        bind_repeat
+    "global" "Ctrl+Shift+Right" "select_word_right" bind_repeat
+
+    "global" "Up"         "up"          bind_repeat
+    "global" "Shift+Up"   "select_up"   bind_repeat
+    "global" "Down"       "down"        bind_repeat
+    "global" "Shift+Down" "select_down" bind_repeat
+
+    "global" "Ctrl+A"       "select_all" bind
+    "global" "Ctrl+C"       "copy"       bind
+    "global" "Ctrl+X"       "cut"        bind
+    "global" "Ctrl+V"       "paste"      bind
+    "global" "Ctrl+Z"       "undo"       bind
+    "global" "Ctrl+Shift+Z" "redo"       bind
+    "global" "Ctrl+Y"       "redo"       bind
+
+    "normal" "I"      "insert_mode"        bind
+    "insert" "Escape" "escape_insert_mode" bind
+
+    "insert" "Backspace"       "smart_backspace"   bind_repeat
+    "insert" "Shift+Backspace" "smart_backspace"   bind_repeat
+    "insert" "Ctrl+Backspace"  "delete_word_left"  bind_repeat
+    "insert" "Delete"          "delete"            bind_repeat
+    "insert" "Ctrl+Delete"     "delete_word_right" bind_repeat
+    "insert" "Enter"           "new_line"          bind_repeat
+    "insert" "Tab"             "indent"            bind_repeat
+
+    // THE MOST HARAM KEYBINDING!!
+    "normal" "Shift+;" "execute_line" bind
+
+    "normal" "H" "left"  bind_repeat
+    "normal" "J" "down"  bind_repeat
+    "normal" "K" "up"    bind_repeat
+    "normal" "L" "right" bind_repeat
+
+    "normal" "W" "word_right" bind_repeat
+    "normal" "E" "word_end"   bind_repeat
+    "normal" "B" "word_left"  bind_repeat
+
+    "normal" "0"       "line_start"  bind
+    "normal" "Shift+4" "line_end"    bind
+    "normal" "Shift+," "dedent"      bind
+    "normal" "Shift+." "indent_line" bind
+
+    "normal" "X"      "delete"      bind_repeat
+    "normal" "U"      "undo"        bind
+    "normal" "Ctrl+R" "redo"        bind
+
+    "normal" "A" "vim_a" bind
+    "normal" "P" "paste" bind
+
+    // VISUAL MODE
+    "normal" "V" "visual_mode"  bind
+    "visual" "H" "select_left"  bind_repeat
+    "visual" "J" "select_down"  bind_repeat
+    "visual" "K" "select_up"    bind_repeat
+    "visual" "L" "select_right" bind_repeat
+
+    "visual" "W" "select_word_right" bind_repeat
+    "visual" "B" "select_word_left"  bind_repeat
+    "visual" "E" "visual_word_end"   bind_repeat
+
+    "visual" "0"       "select_line_start" bind
+    "visual" "Shift+4" "select_line_end"   bind
+ 
+    "visual" "D" "visual_delete" bind
+    "visual" "X" "visual_delete" bind
+    "visual" "Y" "visual_yank"   bind
+
+    "visual" "Shift+," "visual_dedent" bind
+    "visual" "Shift+." "visual_indent" bind
+
+    "visual" "Escape" "visual_cancel" bind
+
+    // VIM OPERATOR KEYS
+    "normal" "D" "vim_delete_pending" bind
+    "normal" "Y" "vim_yank_pending"   bind
+    
+    "operator" "W"       "vim_op_w" bind
+    "operator" "B"       "vim_op_b" bind
+    "operator" "H"       "vim_op_h" bind
+    "operator" "L"       "vim_op_l" bind
+    "operator" "0"       "vim_op_0" bind
+    "operator" "Shift+4" "vim_op_$" bind
+    "operator" "E"       "vim_op_e" bind
+
+    "operator" "Escape" "vim_cancel_operator" bind
+
+    "delete_pending" "D" "vim_dd" bind
+    "yank_pending"   "Y" "vim_yy" bind
+end

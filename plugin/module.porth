@@ -1,0 +1,66 @@
+
+include "std.porth"
+include "string.porth"
+include "tmp_buffer.porth"
+include "fs.porth"
+
+include "basic.porth"
+include "vimlike.porth"
+include "porth_highlighting.porth"
+
+proc init_modeline in 
+    "plugin/shaders/homebrew_channel_modeline.frag" set_modeline_shader_from_path
+end
+
+proc update_modeline in 
+    tmp-str-begin let mark in 
+        current_fps   tmp-utos
+        cursor_line   tmp-utos
+        cursor_column tmp-utos
+
+        // imagine needing `sprintf` LMAOOOOO
+        let fps_len fps_ptr ln_len ln_ptr col_len col_ptr in
+            tmp-str-begin let start in
+                buffer_name        tmp-str-append
+                " | "              tmp-str-append
+                active_mode_name   tmp-str-append
+                " | Ln:"           tmp-str-append
+                ln_len ln_ptr      tmp-str-append
+                ", Col:"           tmp-str-append
+                col_len col_ptr    tmp-str-append
+                " | FPS:"          tmp-str-append
+                fps_len fps_ptr    tmp-str-append
+
+                start tmp-str-end set_modeline_text
+            end
+        end
+        mark tmp-rewind
+    end
+end
+
+// the kind of aura farming they warn about in the bible
+proc init_background in
+    "plugin/shaders/homebrew_channel_background.frag" set_background_shader_from_path
+end
+
+proc configure in
+    // setup
+    create_maps
+    set_keys
+    normal_mode
+
+    // compile syntax shaders
+    compile_basic_syntax_shaders
+
+    // language support
+    porth_grammar
+    basic_grammar
+
+    "highlight_basic_text" register_word_to_run_every_frame
+    "highlight_porth_text" register_word_to_run_every_frame
+    "update_modeline"      register_word_to_run_every_frame
+
+    // the good stuff
+    init_modeline
+    init_background
+end

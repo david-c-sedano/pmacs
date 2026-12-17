@@ -1,0 +1,5 @@
+# Jekyll configuration for GitHub Pages
+# This file prevents Jekyll from processing our static site
+
+# Disable Jekyll processing
+# GitHub Pages will serve the files as-is

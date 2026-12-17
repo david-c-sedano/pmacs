@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation — Pegasus</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐎%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-subtle: #fafafa;
+            --bg-sidebar: #f5f5f5;
+            
+            --fg: #0a0a0a;
+            --fg-secondary: #525252;
+            --fg-muted: #737373;
+            
+            --accent: #6d28d9;
+            --accent-light: #8b5cf6;
+            --accent-subtle: #ede9fe;
+            
+            --border: #e5e5e5;
+            --border-hover: #d4d4d4;
+            
+            --code-bg: #1c1917;
+            --code-fg: #e7e5e4;
+            
+            --font: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            
+            --sidebar-width: 260px;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 16px; scroll-behavior: smooth; }
+        
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--fg-secondary);
+            line-height: 1.7;
+        }
+        
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+        
+        nav {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            color: var(--fg);
+            text-decoration: none;
+            font-size: 17px;
+        }
+        
+        .logo-icon { font-size: 22px; }
+        
+        .back-link {
+            color: var(--fg-muted);
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        .back-link:hover { color: var(--fg); }
+        
+        /* Layout */
+        .layout {
+            display: flex;
+            max-width: 1400px;
+            margin: 60px auto 0;
+            min-height: calc(100vh - 60px);
+        }
+        
+        /* Sidebar */
+        aside {
+            width: var(--sidebar-width);
+            background: var(--bg-subtle);
+            border-right: 1px solid var(--border);
+            padding: 32px 0;
+            position: sticky;
+            top: 60px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+        }
+        
+        .sidebar-content {
+            padding: 0 20px;
+        }
+        
+        .nav-group {
+            margin-bottom: 24px;
+        }
+        
+        .nav-group-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--fg-muted);
+            margin-bottom: 8px;
+            padding-left: 12px;
+        }
+        
+        .nav-group ul { list-style: none; }
+        .nav-group li { margin: 2px 0; }
+        
+        .nav-group a {
+            display: block;
+            padding: 6px 12px;
+            color: var(--fg-muted);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 6px;
+            transition: all 0.15s;
+        }
+        
+        .nav-group a:hover {
+            background: var(--accent-subtle);
+            color: var(--accent);
+        }
+        
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 40px 48px;
+            max-width: 720px;
+        }
+        
+        h1 {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--fg);
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
+        }
+        
+        h2 {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--fg);
+            margin-top: 48px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--fg);
+            margin-top: 32px;
+            margin-bottom: 12px;
+        }
+        
+        p { margin-bottom: 16px; }
+        
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        
+        ul, ol { margin-bottom: 16px; padding-left: 24px; }
+        li { margin-bottom: 6px; }
+        
+        /* Code */
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.9em;
+            background: var(--bg-sidebar);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--fg);
+        }
+        
+        pre {
+            background: var(--code-bg);
+            border-radius: 12px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+        
+        pre code {
+            background: none;
+            padding: 0;
+            color: var(--code-fg);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        
+        .kw { color: #c4b5fd; }
+        .str { color: #86efac; }
+        .cm { color: #a3a3a3; font-style: italic; }
+        .fn { color: #93c5fd; }
+        
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        
+        th {
+            text-align: left;
+            padding: 12px;
+            font-weight: 600;
+            color: var(--fg);
+            border-bottom: 2px solid var(--border);
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        tr:hover { background: var(--bg-subtle); }
+        
+        /* Info Box */
+        .info {
+            padding: 16px 20px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        
+        .info strong { color: var(--fg); }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            aside { display: none; }
+            main { padding: 24px; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="/" class="logo">
+                <span class="logo-icon">🐎</span>
+                Pegasus Documentation
+            </a>
+            <a href="/" class="back-link">← Back to home</a>
+        </nav>
+    </header>
+
+    <div class="layout">
+        <aside>
+            <div class="sidebar-content">
+                <div class="nav-group">
+                    <div class="nav-group-title">Getting Started</div>
+                    <ul>
+                        <li><a href="#installation">Installation</a></li>
+                        <li><a href="#quick-start">Quick Start</a></li>
+                        <li><a href="#hello-world">Hello World</a></li>
+                    </ul>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">Core Concepts</div>
+                    <ul>
+                        <li><a href="#what-is-peg">What is PEG?</a></li>
+                        <li><a href="#peg-syntax">PEG Syntax</a></li>
+                        <li><a href="#captures">Captures & AST</a></li>
+                        <li><a href="#jit">JIT Compilation</a></li>
+                    </ul>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">API Reference</div>
+                    <ul>
+                        <li><a href="#api-match">match()</a></li>
+                        <li><a href="#api-jit">JIT Functions</a></li>
+                        <li><a href="#cli-usage">CLI Usage</a></li>
+                    </ul>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">Reference</div>
+                    <ul>
+                        <li><a href="#performance">Performance</a></li>
+                        <li><a href="#benchmarks">Benchmarks</a></li>
+                        <li><a href="#architecture">Architecture</a></li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <main>
+            <h1>Documentation</h1>
+            <p>Welcome to Pegasus. A fast <strong>PEG (Parsing Expression Grammar)</strong> parser and packrat virtual machine for <a href="https://odin-lang.org">Odin</a>. Compiles grammars to native code with JIT compilation.</p>
+
+            <h2 id="installation">Installation</h2>
+            <p>Pegasus is designed to be used as a shared collection in Odin:</p>
+            <pre><code>git clone https://github.com/dvrd/pegasus.git
+ln -s $(pwd)/pegasus $(odin root)/shared/pegasus</code></pre>
+            <p>Then import in your code:</p>
+            <pre><code><span class="kw">import</span> pegasus <span class="str">"shared:pegasus"</span></code></pre>
+
+            <h3>CLI Tool</h3>
+            <pre><code>cd pegasus && task build
+./bin/pegasus --version</code></pre>
+
+            <h2 id="quick-start">Quick Start</h2>
+            <p>Define a grammar and call <code>match()</code>:</p>
+            <pre><code><span class="kw">package</span> main
+
+<span class="kw">import</span> pegasus <span class="str">"shared:pegasus"</span>
+<span class="kw">import</span> <span class="str">"core:fmt"</span>
+
+<span class="kw">main :: proc</span>() {
+    grammar := <span class="str">`Word <- [a-z]+`</span>
+    
+    is_match, pos, _, _ := pegasus.<span class="fn">match</span>(grammar, <span class="str">"hello"</span>)
+    <span class="kw">if</span> is_match {
+        fmt.<span class="fn">printf</span>(<span class="str">"Matched at position %d\n"</span>, pos)
+    }
+}</code></pre>
+
+            <h2 id="what-is-peg">What is PEG?</h2>
+            <p><strong>Parsing Expression Grammar</strong> describes languages through recognition rules:</p>
+            <ul>
+                <li><strong>Ordered choice:</strong> <code>A / B</code> — tries A first, only B if A fails</li>
+                <li><strong>Unlimited lookahead:</strong> <code>&</code> and <code>!</code> predicates peek without consuming</li>
+                <li><strong>Linear time:</strong> Packrat parsing is always O(n)</li>
+                <li><strong>No left recursion:</strong> Must rewrite using repetition</li>
+            </ul>
+
+            <h2 id="peg-syntax">PEG Syntax Reference</h2>
+            <table>
+                <thead>
+                    <tr><th>Syntax</th><th>Description</th><th>Example</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>'lit'</code></td><td>Literal string</td><td><code>'hello'</code></td></tr>
+                    <tr><td><code>[a-z]</code></td><td>Character class</td><td><code>[0-9]</code></td></tr>
+                    <tr><td><code>.</code></td><td>Any character</td><td><code>.</code></td></tr>
+                    <tr><td><code>A B</code></td><td>Sequence</td><td><code>'a' 'b'</code></td></tr>
+                    <tr><td><code>A / B</code></td><td>Ordered choice</td><td><code>'a' / 'b'</code></td></tr>
+                    <tr><td><code>A?</code></td><td>Optional</td><td><code>'-'?</code></td></tr>
+                    <tr><td><code>A*</code></td><td>Zero or more</td><td><code>[a-z]*</code></td></tr>
+                    <tr><td><code>A+</code></td><td>One or more</td><td><code>[0-9]+</code></td></tr>
+                    <tr><td><code>&A</code></td><td>And predicate</td><td><code>&[0-9]</code></td></tr>
+                    <tr><td><code>!A</code></td><td>Not predicate</td><td><code>![0-9]</code></td></tr>
+                    <tr><td><code>{A}</code></td><td>Capture</td><td><code>{[a-z]+}</code></td></tr>
+                </tbody>
+            </table>
+
+            <h3>Example: Calculator</h3>
+            <pre><code>Expr    <- Term (('+' / '-') Term)*
+Term    <- Factor (('*' / '/') Factor)*
+Factor  <- Number / '(' Expr ')'
+Number  <- [0-9]+('.'[0-9]+)?</code></pre>
+
+            <h2 id="captures">Captures & AST</h2>
+            <p>Use <code>{ }</code> to build parse trees:</p>
+            <pre><code>grammar := <span class="str">`
+    User  <- { Name } " " { Age }
+    Name  <- [a-zA-Z]+
+    Age   <- [0-9]+
+`</span>
+
+ok, _, captures, _ := pegasus.<span class="fn">match</span>(grammar, <span class="str">"Alice 30"</span>)
+<span class="cm">// captures.children[0] = "Alice"</span>
+<span class="cm">// captures.children[1] = "30"</span></code></pre>
+
+            <h2 id="api-match">API: match()</h2>
+            <pre><code>match :: <span class="kw">proc</span>(
+    gram: <span class="kw">string</span>,
+    subject: <span class="kw">string</span>,
+) -> (<span class="kw">bool</span>, <span class="kw">int</span>, ^memo.Capture, []ParseError)</code></pre>
+
+            <h2 id="jit">JIT Compilation</h2>
+            <p>For repeated parsing, compile once:</p>
+            <pre><code>pegasus.re_init()
+
+opts := pegasus.jit_default_options()
+parser, ok := pegasus.jit_compile(grammar, opts)
+<span class="kw">defer</span> pegasus.jit_free(parser)
+
+<span class="kw">for</span> input <span class="kw">in</span> inputs {
+    ok, pos, _, _ := pegasus.jit_parse(parser, input)
+}</code></pre>
+
+            <h2 id="cli-usage">CLI Usage</h2>
+            <pre><code>./bin/pegasus app.js              <span class="cm"># Auto-detect grammar</span>
+./bin/pegasus app.js --json       <span class="cm"># JSON output</span>
+./bin/pegasus app.js --treesitter <span class="cm"># Tree-sitter format</span></code></pre>
+
+            <h2 id="performance">Performance</h2>
+            <table>
+                <thead>
+                    <tr><th>Size</th><th>Time</th><th>Throughput</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>1 KB</td><td>~50 µs</td><td>20 MB/s</td></tr>
+                    <tr><td>10 KB</td><td>~50 µs</td><td>200 MB/s</td></tr>
+                    <tr><td>100 KB</td><td>~50 µs</td><td>2 GB/s</td></tr>
+                    <tr><td>1 MB</td><td>~1 ms</td><td>1 GB/s</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="benchmarks">Benchmarks</h2>
+            <div class="info">
+                <strong>Summary:</strong> 30× faster than Tree-sitter, 150× faster than ANTLR4, 400× faster than PEG.js. 
+                See <a href="https://github.com/dvrd/pegasus/blob/main/BENCHMARKS.md">full benchmarks</a>.
+            </div>
+
+            <h2 id="architecture">Architecture</h2>
+            <p>Pegasus works in four stages:</p>
+            <ol>
+                <li><strong>Parse</strong> — Grammar string → AST</li>
+                <li><strong>Check</strong> — Validate rules, detect errors</li>
+                <li><strong>Compile</strong> — AST → bytecode → optimize</li>
+                <li><strong>Execute</strong> — VM runs with memoization</li>
+            </ol>
+        </main>
+    </div>
+</body>
+</html>

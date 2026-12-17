@@ -1,0 +1,97 @@
+
+Source <- { (Procedure / Block / Atom / .)* } !.
+
+# procedures/blocks/nested stuff
+Procedure <- {
+    (Keyw_Inline Gap)? Keyw_Proc Gap
+    (Procedure_Name Gap Contract? (Keyw_In Body Keyw_End?)?)?
+}
+Contract       <- { (Type / Keyw_Separator / Word / Space / Comment)+ }
+Procedure_Name <- { Name }
+Body           <- (!Stopper (Block / Atom / .))*
+Stopper        <- ( 'end' / 'else' / 'if*' / 'do' / 'in' / 'proc' / 'inline' ) Boundary
+Block          <- If / While / Binding / Decl / Assert / Cast / Include
+
+# control flow
+If           <- { Keyw_If Body (Keyw_Else Body (Keyw_Ifstar Body)?)* Keyw_End? }
+While        <- { Keyw_While Body (Keyw_Do Body)? Keyw_End? }
+Binding      <- { (Keyw_Let / Keyw_Peek) Gap (Binding_Name Gap)* (Keyw_In Body Keyw_End?)? }
+Binding_Name <- { Name }
+
+# declarations
+Decl      <- { (Keyw_Const / Keyw_Memory / Keyw_Var) Gap (Decl_Name Body Keyw_End?)? }
+Decl_Name <- { Name }
+Assert    <- { Keyw_Assert Body Keyw_End? }
+Include   <- { Keyw_Include Gap (String / Raw_String)? }
+
+# atoms
+Atom <- Space / Comment /
+        Raw_String / String / Character /
+        Number / Type / Boolean /
+        Cast / Keyword / Word
+
+Comment    <- { '//' (!'\n' .)* }
+String     <- { '"' (Escape / !('"' / '\n') .)* ('"' 'c'?)? }
+Character  <- { "'" (Escape / !("'" / '\n') .)* "'"? }
+Raw_String <- { Backtick (!Backtick .)* (Backtick 'c'?)? }
+Backtick   <- '\140'
+Escape     <- '\\' (!'\n' .)?
+
+# numeros
+Boolean <- { ('true' / 'false') Boundary }
+Number  <- { Integer }
+Integer <- '-'? (
+      '0x' '_'* [0-9a-fA-F] [0-9a-fA-F_]*
+    / '0b' '_'* [01] [01_]*
+    / '0o' '_'* [0-7] [0-7_]*
+    / '_'* [0-9] [0-9_]*
+) Boundary
+
+# types/keywords
+Cast      <- { Keyw_Cast '(' Cast_Type ')' Boundary }
+Keyw_Cast <- { 'cast' }
+Cast_Type <- { Type_Name }
+Type      <- { Type_Name Boundary }
+Type_Name <- 'ptr-to' / 'int' / 'ptr' / 'bool' / 'addr'
+Keyword   <- { Reserved }
+Reserved  <- (
+      'if*' / 'if' / 'else' / 'end'
+    / 'while' / 'do'
+    / 'include' / 'memory' / 'proc'
+    / 'const' / 'offset' / 'reset' / 'assert'
+    / 'inline' / '--' / 'in' / 'here'
+    / 'addr-of' / 'call-like'
+    / 'let' / 'peek' / 'return'
+    / 'var' / 'cast'
+) Boundary
+
+Keyw_Proc    <- &('proc' Boundary) Keyword
+Keyw_Inline  <- &('inline' Boundary) Keyword
+Keyw_In      <- &('in' Boundary) Keyword
+Keyw_End     <- &('end' Boundary) Keyword
+Keyw_If      <- &('if' Boundary) Keyword
+Keyw_Ifstar  <- &('if*' Boundary) Keyword
+Keyw_Else    <- &('else' Boundary) Keyword
+Keyw_While   <- &('while' Boundary) Keyword
+Keyw_Do      <- &('do' Boundary) Keyword
+Keyw_Let     <- &('let' Boundary) Keyword
+Keyw_Peek    <- &('peek' Boundary) Keyword
+Keyw_Const   <- &('const' Boundary) Keyword
+Keyw_Memory  <- &('memory' Boundary) Keyword
+Keyw_Var     <- &('var' Boundary) Keyword
+Keyw_Assert  <- &('assert' Boundary) Keyword
+Keyw_Include <- &('include' Boundary) Keyword
+
+Keyw_Separator <- &('--' Boundary) Keyword
+
+# Words
+Word <- { !Reserved Bare }
+Name <- !Reserved !Integer Bare
+Bare <- !('//' / '"' / "'" / Backtick) (!WS .)+
+
+# WHITESPACE
+Boundary <- &WS / !.
+Gap      <- (Space / Comment)*
+Space    <- WS+
+WS       <- [ \t\r\n]
+
