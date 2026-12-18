@@ -1,6 +1,10 @@
 
 // HELPERS
 
+proc path_to_plugin -- int ptr in
+    path_to_plugin_len path_to_plugin_ptr
+end
+
 proc cursor_byte -- int in
     cursor_pos let pos in
         pos buffer_text_len < if
@@ -294,15 +298,24 @@ proc compile_syntax_shader_from_path int ptr int ptr-to in
 end
 
 proc compile_basic_syntax_shaders in
-    "plugin/shaders/basic_aura_syntax_shader.frag" 
+    tmp-str-begin
+        path_to_plugin                                 tmp-str-append
+        "/plugin/shaders/basic_aura_syntax_shader.frag"tmp-str-append
+    tmp-str-end
     basic_aura_syntax_shader 
     compile_syntax_shader_from_path
 
-    "plugin/shaders/basic_pulse_syntax_shader.frag" 
+    tmp-str-begin
+        path_to_plugin                                   tmp-str-append
+        "/plugin/shaders/basic_pulse_syntax_shader.frag" tmp-str-append
+    tmp-str-end
     basic_pulse_syntax_shader 
     compile_syntax_shader_from_path
 
-    "plugin/shaders/basic_underline_syntax_shader.frag" 
+    tmp-str-begin
+        path_to_plugin                                       tmp-str-append
+        "/plugin/shaders/basic_underline_syntax_shader.frag" tmp-str-append
+    tmp-str-end
     basic_underline_syntax_shader 
     compile_syntax_shader_from_path
 end
@@ -320,7 +333,12 @@ proc compile_grammar_from_path int ptr int ptr in
 end
 
 proc basic_grammar in
-    "basic" "plugin/grammars/basic.peg" compile_grammar_from_path
+    "basic" 
+    tmp-str-begin
+        path_to_plugin               tmp-str-append
+        "/plugin/grammars/basic.peg" tmp-str-append
+    tmp-str-end
+    compile_grammar_from_path
 end
 
 proc collect_basic_spans ptr in

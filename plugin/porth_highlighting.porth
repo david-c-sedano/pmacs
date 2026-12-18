@@ -1,6 +1,11 @@
 
 proc porth_grammar in
-    "porth" "plugin/grammars/porth.peg" compile_grammar_from_path
+    "porth" 
+    tmp-str-begin
+        path_to_plugin               tmp-str-append
+        "/plugin/grammars/porth.peg" tmp-str-append
+    tmp-str-end
+    compile_grammar_from_path
 end
 
 proc collect_porth_spans ptr in 
@@ -17,10 +22,6 @@ proc collect_porth_spans ptr in
 
         node capture_name "Procedure" streq if
             node DEFAULT basic_aura_syntax_shader @ style_capture
-        end
-
-        node capture_name "Comment" streq if
-            node DEFAULT basic_underline_syntax_shader @ style_capture
         end
 
         // ASSIGN COLORS

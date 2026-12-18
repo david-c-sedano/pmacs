@@ -13,6 +13,7 @@ import "core:mem"
 import "core:strings"
 import "core:unicode/utf8"
 import "core:log"
+import "core:path/filepath"
 
 import vmem  "core:mem/virtual"
 import os    "core:os"
@@ -43,6 +44,7 @@ Editor :: struct {
 
     kernel: Kernel,
     words_that_run_every_frame: [dynamic]^Word,
+    path_to_plugin: string,
     cached_config: string,
 
     /* MODELINE SHADER */
@@ -973,6 +975,13 @@ define_kernel :: proc(editor: ^Editor, kernel: ^Kernel, allocator := context.all
         text := buffer_text(active_buffer(kernel.editor))
         return u64(uintptr(raw_data(text)))
     })
+
+    define_syscall(kernel, "path_to_plugin_len", "", "int", proc(kernel: ^Kernel, _: []u64) -> u64 {
+        return u64(len(kernel.editor.path_to_plugin))        
+    })
+    define_syscall(kernel, "path_to_plugin_ptr", "", "ptr", proc(kernel: ^Kernel, _: []u64) -> u64 {
+        return u64(uintptr(raw_data(kernel.editor.path_to_plugin)))
+    })
 }
 
 define_syscall :: proc(kernel: ^Kernel, name: string, params: string, return_type: string, word: Native_Word) {
@@ -1523,27 +1532,28 @@ main :: proc() {
         but screw that crap I just want a text editor
         I'll just go and manually deal with the memory leaks like an Object Oriented Programmer expects the GC to
     */
-	when ODIN_DEBUG {
-		track: mem.Tracking_Allocator
-		mem.tracking_allocator_init(&track, context.allocator)
-		context.allocator = mem.tracking_allocator(&track)
+    when ODIN_DEBUG {
+        track: mem.Tracking_Allocator
+        mem.tracking_allocator_init(&track, context.allocator)
+        context.allocator = mem.tracking_allocator(&track)
 
-		defer {
-			if len(track.allocation_map) > 0 {
-				fmt.eprintf("=== %v allocations not freed: ===\n", len(track.allocation_map))
-				for _, entry in track.allocation_map {
-					fmt.eprintf("- %v bytes @ %v\n", entry.size, entry.location)
-				}
-			}
-			if len(track.bad_free_array) > 0 {
-				fmt.eprintf("=== %v incorrect frees: ===\n", len(track.bad_free_array))
-				for entry in track.bad_free_array {
-					fmt.eprintf("- %p @ %v\n", entry.memory, entry.location)
-				}
-			}
-			mem.tracking_allocator_destroy(&track)
-		}
-	}
+        defer {
+            if len(track.allocation_map) > 0 {
+                fmt.eprintf("=== %v allocations not freed: ===\n", len(track.allocation_map))
+                for _, entry in track.allocation_map {
+                    fmt.eprintf("- %v bytes @ %v\n", entry.size, entry.location)
+                }
+            }
+
+            if len(track.bad_free_array) > 0 {
+                fmt.eprintf("=== %v incorrect frees: ===\n", len(track.bad_free_array))
+                for entry in track.bad_free_array {
+                    fmt.eprintf("- %p @ %v\n", entry.memory, entry.location)
+                }
+            }
+            mem.tracking_allocator_destroy(&track)
+        }
+    }
 
     // use console logger for now, until we can actually start and have *messages*
     context.logger = log.create_console_logger(
@@ -1554,7 +1564,11 @@ main :: proc() {
     defer log.destroy_console_logger(context.logger) 
 
     /* read the plugin */
-    data,err := os.read_entire_file("./plugin/module.porth",context.allocator)
+    path_to_plugin,_ := os.get_executable_directory(context.allocator)
+    module_path,_ := filepath.join({ path_to_plugin, "plugin/module.porth" })
+    defer delete(module_path)
+    
+    data,err := os.read_entire_file(module_path, context.allocator)
     defer delete(data)
     if err != nil {
         fmt.println("\x1b[31mNO PLUGIN!!!!, `plugin/module.porth` MUST EXIST\x1b[0m")
@@ -1579,8 +1593,14 @@ main :: proc() {
         for r in ADDITIONAL_CHARSET {
             append(&codepoints, r)
         }
-
-        editor.font = rl.LoadFontEx(FONT_PATH, FONT_SIZE, raw_data(codepoints), i32(len(codepoints)))
+    
+        font_path,_ := filepath.join({ editor.path_to_plugin, FONT_PATH })
+        font_path_cstring := strings.clone_to_cstring(font_path)
+        defer {
+            delete(font_path)
+            delete(font_path_cstring)
+        }
+        editor.font = rl.LoadFontEx(font_path_cstring, FONT_SIZE, raw_data(codepoints), i32(len(codepoints)))
         assert(rl.IsFontValid(editor.font), "font is hardcoded yet invalid wtf?")
 
         editor.buffers = make(map[string]^Buffer)
@@ -1690,6 +1710,7 @@ main :: proc() {
 
     /* editor initialization and cleanup */
     editor: Editor 
+    editor.path_to_plugin = path_to_plugin
     init_editor(&editor)
     defer nuke_editor(&editor)
     ok := init_config(&editor, plugin)
@@ -2284,9 +2305,16 @@ create_module :: proc(kernel: ^Kernel, source: string) -> (^Module, bool) {
     fmt.sbprintf(&b, PORTH_MODULE_ENTRY, DISPATCH)
     module.program = cast(string) normalize_crlf_in_place(transmute([]u8) strings.to_string(b))
 
+    std_path,_ := filepath.join({ kernel.editor.path_to_plugin, "porth/std" })
+    plugin_path,_ := filepath.join({ kernel.editor.path_to_plugin, "plugin/" })
+    defer {
+        delete(std_path)
+        delete(plugin_path)
+    }
+
     ch: porth.Checker
     porth.init_compiler(&ch, module.allocator)
-    ch.include_paths = []string { ".", "./porth/std", "./plugin/" }
+    ch.include_paths = []string { ".", std_path, plugin_path }
     // gotta init the lexer manually... I could have a `porth.lex_string` but it's not that bad....
     lexer: porth.Lexer
     porth.init_lexer(&lexer, "*module*", module.program, module.allocator)

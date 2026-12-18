@@ -8,8 +8,12 @@ include "basic.porth"
 include "vimlike.porth"
 include "porth_highlighting.porth"
 
-proc init_modeline in 
-    "plugin/shaders/homebrew_channel_modeline.frag" set_modeline_shader_from_path
+proc init_modeline in
+    tmp-str-begin        
+        path_to_plugin                                   tmp-str-append
+        "/plugin/shaders/homebrew_channel_modeline.frag" tmp-str-append
+    tmp-str-end
+    set_modeline_shader_from_path
 end
 
 proc update_modeline in 
@@ -40,7 +44,11 @@ end
 
 // the kind of aura farming they warn about in the bible
 proc init_background in
-    "plugin/shaders/homebrew_channel_background.frag" set_background_shader_from_path
+    tmp-str-begin
+        path_to_plugin                                    tmp-str-append
+        "/plugin/shaders/homebrew_channel_background.frag" tmp-str-append
+    tmp-str-end
+    set_background_shader_from_path
 end
 
 proc configure in
