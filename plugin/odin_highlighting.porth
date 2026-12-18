@@ -1,0 +1,125 @@
+
+proc odin_grammar in
+    "odin"
+    tmp-str-begin
+        path_to_plugin              tmp-str-append
+        "/plugin/grammars/odin.peg" tmp-str-append
+    tmp-str-end
+    compile_grammar_from_path
+end
+
+proc collect_odin_spans ptr in
+    let node in
+        node NULL ptr= if return end
+
+        node capture_is_node if
+            // ASSIGN SHADERS             
+            node capture_name "Procedure_Name" streq if
+                node DEFAULT basic_aura_syntax_shader @ style_capture
+            end
+            
+            node capture_name "Directive" streq if
+                node DEFAULT basic_pulse_syntax_shader @ style_capture
+            end
+
+            // ASSIGN COLORS
+            node capture_name "Keyword" streq if
+                node PURPLE color_capture
+            end
+
+            node capture_name "Procedure_Name" streq if
+                node DARK_BLUE color_capture
+            end
+
+            node capture_name "Type_Decl_Name" streq if
+                node GOLD color_capture
+            end
+
+            node capture_name "Decl_Name" streq if
+                node GOLD color_capture
+            end
+
+            node capture_name "Binding_Name" streq if
+                node BLUE color_capture
+            end
+
+            node capture_name "Call_Name" streq if
+                node BLUE color_capture
+            end
+
+            node capture_name "Builtin_Type" streq if
+                node LIGHT_BLUE color_capture
+            end
+
+            node capture_name "Polymorphic" streq if
+                node SMOOTH_YELLOW color_capture
+            end
+
+            node capture_name "Directive" streq if
+                node ORANGE color_capture
+            end
+
+            node capture_name "File_Tag" streq if
+                node ORANGE color_capture
+            end
+
+            node capture_name "Attribute" streq if
+                node ORANGE color_capture
+            end
+
+            node capture_name "Operator" streq if
+                node ORANGE color_capture
+            end
+
+            node capture_name "Number" streq if
+                node SMOOTH_YELLOW color_capture
+            end
+
+            node capture_name "Constant" streq if
+                node RED color_capture
+            end
+
+            node capture_name "String" streq if
+                node GREEN color_capture
+            end
+
+            node capture_name "Raw_String" streq if
+                node GREEN color_capture
+            end
+
+            node capture_name "Character" streq if
+                node GREEN color_capture
+            end
+
+            node capture_name "Comment" streq if
+                node GRAY color_capture
+            end
+        end
+
+        node capture_child_count let count in
+            0 while dup count < do
+                dup node swap capture_child
+                collect_odin_spans
+                1 +
+            end
+            drop
+        end
+    end
+end
+
+proc highlight_odin_text in
+    ".odin" buffer_name str-ends-with if
+        "odin" set_buffer_grammar
+    end
+    
+    "odin" buffer_grammar_is lnot if
+        return
+    end
+
+    buffer_dirty if
+        parse_buffer if
+            // REUSE `collect_porth_spans` for now!!!!
+            capture_root collect_odin_spans
+        end
+    end
+end 

@@ -1,0 +1,124 @@
+
+# reference: https://github.com/odin-lang/Odin/blob/master/odin.ebnf 
+# though this is NOT as manly because its basically heuristic for syntax highlighting...
+
+Source <- { (Space / Word / Number / Comment / Raw_String / String /
+             Character / File_Tag / Directive / Attribute /
+             Polymorphic / Constant / Operator / .)* } !.
+
+# comments and strings. The only recursive production is nested comments.
+Comment       <- { Line_Comment / Block_Comment }
+Line_Comment  <- ('//' / '#!') (!Newline .)*
+Block_Comment <- '/*' (Block_Comment / !('/*' / '*/') .)* '*/'?
+
+String     <- { '"' (Escape / !('"' / Newline) .)* '"'? }
+Character  <- { "'" (Escape / !("'" / Newline) .)* "'"? }
+Raw_String <- { Backtick (!Backtick .)* Backtick? }
+Backtick   <- '\140'
+Escape     <- '\\' (!Newline .)?
+
+# compiler metadata and polymorphism
+File_Tag       <- { '#+' (!Newline .)* }
+Directive      <- { Directive_Text }
+Directive_Text <- '#' !('+' / '!') HSpace Identifier
+Attribute      <- { '@' HSpace (Identifier / &'(')? }
+Polymorphic    <- { '$' Identifier? }
+
+# words
+Word <- &Ident_Start (Keyword / Builtin_Type / Constant / Declaration /
+                      Call_Name / Bare_Name_Run)
+
+Declaration <- &(Name_Sequence HSpace ':')
+               (Procedure_Name / Type_Decl_Name / Decl_List / Binding_List)
+
+Name_Sequence <- Identifier (HSpace ',' List_Gap Plain_Identifier)*
+
+Procedure_Name <- { Identifier }
+                  &(HSpace '::' HSpace
+                    (Directive_Text HSpace)* 'proc' Boundary)
+Type_Decl_Name <- { Identifier }
+                  &(HSpace '::' HSpace
+                    ('struct' / 'union' / 'enum' / 'bit_set' /
+                     'bit_field' / 'distinct') Boundary)
+
+Decl_List <- &(Name_Sequence HSpace ('::' / ':='))
+              Decl_Name (HSpace ',' List_Gap Decl_Name)*
+Decl_Name <- { Identifier }
+
+Binding_List <- &(Name_Sequence HSpace ':' !(':' / '='))
+                 Binding_Name (HSpace ',' List_Gap Binding_Name)*
+                 (HSpace ':' !(':' / '=') HSpace Type_Ref)?
+Binding_Name <- { Identifier }
+
+# type references
+Type_Ref <- Pointer_Type / Map_Type / Array_Type /
+            Builtin_Type / Qualified_Type / Named_Type
+
+Pointer_Type <- '^' HSpace Type_Ref
+Array_Type   <- '[' HSpace Array_Size? HSpace ']' HSpace Type_Ref
+Array_Size   <- &('dynamic' Boundary) Keyword
+              (HSpace ';' HSpace (Number / Identifier))? /
+              '^' / '?' / Number / Identifier
+
+Map_Type <- &('map' Boundary) Keyword
+            HSpace '[' HSpace Type_Ref HSpace ']' HSpace Type_Ref
+
+Qualified_Type <- Identifier HSpace '.' HSpace Named_Type
+Named_Type     <- !(Keyword / Constant / Builtin_Type) Identifier
+
+# identifiers...
+Call_Name <- { Identifier } &(HSpace '(')
+
+Bare_Name_Run    <- Identifier (HSpace ',' List_Gap Plain_Identifier !(HSpace '('))*
+Plain_Identifier <- !(Keyword / Builtin_Type / Constant) Identifier
+List_Gap         <- (Space / Comment)*
+
+Identifier     <- Ident_Start Ident_Continue*
+Ident_Start    <- [a-zA-Z_]
+Ident_Continue <- [a-zA-Z0-9_]
+Boundary       <- !Ident_Continue
+
+Keyword <- {
+    ('fallthrough' / 'or_continue' / 'or_return' / 'or_break' /
+     'auto_cast' / 'transmute' / 'bit_field' / 'continue' / 'distinct' /
+     'bit_set' / 'package' / 'foreign' / 'dynamic' / 'or_else' /
+     'context' / 'import' / 'switch' / 'return' / 'struct' /
+     'matrix' / 'not_in' / 'break' / 'defer' / 'union' /
+     'using' / 'where' / 'else' / 'when' / 'case' / 'proc' /
+     'enum' / 'cast' / 'for' / 'map' / 'if' / 'do' / 'in') Boundary
+}
+
+Builtin_Type <- {
+    ('uintptr' / 'uint' / 'int' /
+     [iu] ('128' / '64' / '32' / '16') ('le' / 'be')? / [iu] '8' /
+     'f64' ('le' / 'be')? / 'f32' ('le' / 'be')? / 'f16' /
+     'complex128' / 'complex64' / 'complex32' /
+     'quaternion256' / 'quaternion128' / 'quaternion64' /
+     'bool' / 'b64' / 'b32' / 'b16' / 'b8' /
+     'cstring' / 'string' / 'rune' / 'rawptr' / 'typeid' / 'any') Boundary
+}
+
+Constant <- { ('true' / 'false' / 'nil') Boundary / '---' }
+
+# numberos
+Number      <- { (Base_Number / Decimal_Number) [ijk]? Boundary }
+Base_Number <- '0' (
+      [xXhH] [0-9a-fA-F_]*
+    / [bB] [01_]*
+    / [oO] [0-7_]*
+    / [zZ] [0-9aAbB_]*
+)
+
+Decimal_Number <- Digits (Fraction Exponent? / Exponent)? /
+                  '.' Digits Exponent?
+
+Fraction <- '.' !'.' Digits?
+Exponent <- [eE] ('+' / '-')? Digits
+Digits   <- [0-9] [0-9_]*
+
+# style only the high-info operators
+Operator <- { '::' / ':=' / '->' / '..<' / '..=' }
+
+Newline <- '\r\n' / '\n' / '\r'
+Space   <- [ \t\r\n]+
+HSpace  <- [ \t]*

@@ -7,6 +7,7 @@ include "fs.porth"
 include "basic.porth"
 include "vimlike.porth"
 include "porth_highlighting.porth"
+include "odin_highlighting.porth"
 
 proc init_modeline in
     tmp-str-begin        
@@ -63,9 +64,11 @@ proc configure in
     // language support
     porth_grammar
     basic_grammar
+    odin_grammar
 
     "highlight_basic_text" register_word_to_run_every_frame
     "highlight_porth_text" register_word_to_run_every_frame
+    "highlight_odin_text"  register_word_to_run_every_frame
     "update_modeline"      register_word_to_run_every_frame
 
     // the good stuff
