@@ -4,6 +4,12 @@ include "string.porth"
 include "tmp_buffer.porth"
 include "fs.porth"
 
+// define syntax shaders here so highlighters can see them
+var aura_syntax_shader int end
+var pulse_syntax_shader int end
+var underline_syntax_shader int end
+var glow_syntax_shader int end
+
 include "basic.porth"
 include "vimlike.porth"
 include "porth_highlighting.porth"
@@ -52,6 +58,36 @@ proc init_background in
     set_background_shader_from_path
 end
 
+proc compile_syntax_shaders in
+    tmp-str-begin
+        path_to_plugin                            tmp-str-append
+        "/plugin/shaders/aura_syntax_shader.frag" tmp-str-append
+    tmp-str-end
+    aura_syntax_shader 
+    compile_syntax_shader_from_path
+
+    tmp-str-begin
+        path_to_plugin                             tmp-str-append
+        "/plugin/shaders/pulse_syntax_shader.frag" tmp-str-append
+    tmp-str-end
+    pulse_syntax_shader 
+    compile_syntax_shader_from_path
+
+    tmp-str-begin
+        path_to_plugin                                 tmp-str-append
+        "/plugin/shaders/underline_syntax_shader.frag" tmp-str-append
+    tmp-str-end
+    underline_syntax_shader 
+    compile_syntax_shader_from_path
+
+    tmp-str-begin
+        path_to_plugin                            tmp-str-append
+        "/plugin/shaders/glow_syntax_shader.frag" tmp-str-append
+    tmp-str-end
+    glow_syntax_shader
+    compile_syntax_shader_from_path
+end
+
 proc configure in
     // setup
     create_maps
@@ -59,7 +95,7 @@ proc configure in
     normal_mode
 
     // compile syntax shaders
-    compile_basic_syntax_shaders
+    compile_syntax_shaders
 
     // language support
     porth_grammar

@@ -2,9 +2,13 @@
 # reference: https://github.com/odin-lang/Odin/blob/master/odin.ebnf 
 # though this is NOT as manly because its basically heuristic for syntax highlighting...
 
-Source <- { (Space / Word / Number / Comment / Raw_String / String /
-             Character / File_Tag / Directive / Attribute /
-             Polymorphic / Constant / Operator / .)* } !.
+Source <- { (Token / .)* } !.
+
+Token <- Space / Word / Number / Comment / Raw_String / String /
+         Character / File_Tag / Directive / Attribute /
+         Polymorphic / Constant / Operator / Parentheses
+
+Parentheses <- { '(' (Token / !('(' / ')') .)* ')' } # glowing rainbow parentheses support
 
 # comments and strings. The only recursive production is nested comments.
 Comment       <- { Line_Comment / Block_Comment }

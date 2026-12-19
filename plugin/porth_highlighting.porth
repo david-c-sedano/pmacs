@@ -17,11 +17,15 @@ proc collect_porth_spans ptr in
         node capture_name "While" streq lor
         node capture_name "Binding" streq lor
         if
-            node DEFAULT basic_pulse_syntax_shader @ style_capture
+            node DEFAULT glow_syntax_shader @ style_capture
         end
 
-        node capture_name "Procedure" streq if
-            node DEFAULT basic_aura_syntax_shader @ style_capture
+        node capture_name "Procedure_Name" streq if
+            node DEFAULT aura_syntax_shader @ style_capture
+        end
+
+        node capture_name "Decl_Name" streq if
+            node DEFAULT pulse_syntax_shader @ style_capture
         end
 
         // ASSIGN COLORS

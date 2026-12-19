@@ -30,10 +30,10 @@ float noise(vec2 p) {
     );
 }
 
-float sd_box(vec2 p, vec2 b, float r) {
-    r = min(r, min(b.x, b.y));
-    vec2 q = abs(p) - b + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+float sd_box(vec2 position, vec2 half_size, float radius) {
+    radius = min(radius, min(half_size.x, half_size.y));
+    vec2 offset = abs(position) - half_size + radius;
+    return length(max(offset, 0.0)) + min(max(offset.x, offset.y), 0.0) - radius;
 }
 
 void main() {

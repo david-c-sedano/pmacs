@@ -15,11 +15,15 @@ proc collect_odin_spans ptr in
         node capture_is_node if
             // ASSIGN SHADERS             
             node capture_name "Procedure_Name" streq if
-                node DEFAULT basic_aura_syntax_shader @ style_capture
+                node DEFAULT aura_syntax_shader @ style_capture
             end
             
-            node capture_name "Directive" streq if
-                node DEFAULT basic_pulse_syntax_shader @ style_capture
+            node capture_name "Type_Decl_Name" streq if
+                node DEFAULT pulse_syntax_shader @ style_capture
+            end
+            
+            node capture_name "Parentheses" streq if
+                node DEFAULT glow_syntax_shader @ style_capture
             end
 
             // ASSIGN COLORS

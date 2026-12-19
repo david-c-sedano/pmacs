@@ -277,11 +277,6 @@ const GRAY          0x8BA6A8FF end
 const WHITE         0xECEFF1FF end
 const DEFAULT       0xF5F5F5FF end // to be overriden
 
-// BASIC SHADERS FOR SYNTAX (not used in the basic grammar dough)
-var basic_aura_syntax_shader int end
-var basic_pulse_syntax_shader int end
-var basic_underline_syntax_shader int end
-
 proc compile_syntax_shader_from_path int ptr int ptr-to in
     let path-n path-p dst in
         tmp-end let mark in
@@ -291,33 +286,12 @@ proc compile_syntax_shader_from_path int ptr int ptr-to in
                 end
             else
                 drop drop
+                // TODO: make *message* buffer better so we dont do this crap
+                "Failed to read shader: " puts path-n path-p puts "\n" puts
             end
             mark tmp-rewind
         end
     end
-end
-
-proc compile_basic_syntax_shaders in
-    tmp-str-begin
-        path_to_plugin                                 tmp-str-append
-        "/plugin/shaders/basic_aura_syntax_shader.frag"tmp-str-append
-    tmp-str-end
-    basic_aura_syntax_shader 
-    compile_syntax_shader_from_path
-
-    tmp-str-begin
-        path_to_plugin                                   tmp-str-append
-        "/plugin/shaders/basic_pulse_syntax_shader.frag" tmp-str-append
-    tmp-str-end
-    basic_pulse_syntax_shader 
-    compile_syntax_shader_from_path
-
-    tmp-str-begin
-        path_to_plugin                                       tmp-str-append
-        "/plugin/shaders/basic_underline_syntax_shader.frag" tmp-str-append
-    tmp-str-end
-    basic_underline_syntax_shader 
-    compile_syntax_shader_from_path
 end
 
 // BASIC GRAMMAR 
