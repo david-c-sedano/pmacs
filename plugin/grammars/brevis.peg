@@ -1,0 +1,157 @@
+
+Source <- { (Token / .)* } !.
+Token <- Space / Comment / String / Character / Assembly / Directive_Form /
+         Directive / Declaration / Local_Binding / Typed_Literal_Head /
+         Word / Number / Operator / Parentheses
+
+# match comments and literals before looking for keywords or delimiters.
+Comment <- { Line_Comment / Block_Comment }
+Line_Comment <- '//' (!Newline .)*
+Block_Comment <- '/*' (Block_Comment / !('/*' / '*/') .)* '*/'?
+String <- { 'u'? '"' (Escape / !'"' .)* '"'? }
+Character <- { 'u'? "'" (Escape / !("'" / Newline) .)* "'"? }
+Escape <- '\\' .?
+Assembly <- { '***' (!'***' .)* '***'? }
+
+Directive <- { '#' Directive_Name !Letter_Digit }
+Directive_Name <- 'incorporātus' / 'incorporā' / 'invocā' / 'vulgā' /
+                  'aliter' / 'nisī' / 'fīnis' / 'sī' / 'lāminae' /
+                  'refer' / 'dēsine' / 'prōcēde' / 'dīverte' /
+                  'prōlātā' / 'cautēlae' / 'situla' / 'intexe' / 'retexe'
+Directive_Form <- Invoke_Form /
+                  &('#incorporātus' !Letter_Digit) Directive Gap
+                  &('ā' Boundary) Contextual_Keyword /
+                  &('#situla' !Letter_Digit) Directive Gap
+                  &('trānsitōria' Boundary) Contextual_Keyword
+
+Invoke_Form <- &('#invocā' !Letter_Digit) Directive Gap String
+               (Gap &('optiōnibus' Boundary) Contextual_Keyword
+                (Gap Option_Block)?)?
+               (Gap &('nexibus' Boundary) Contextual_Keyword)?
+Option_Block <- '{' (Token / !'}' .)* '}'
+
+# declaration heads.
+Declaration <- Procedure_Decl / Struct_Decl / Enum_Decl /
+               Prius_Decl / Constant_Decl / Variable_Decl
+Procedure_Decl <- &('prōcēdūra' Boundary) Keyword Gap
+                  (Procedure_Modifier Gap)? Procedure_Name
+                  (Gap Generic_Parameters)?
+Procedure_Modifier <- &(
+    ('intexenda' / 'retexenda' / 'compīlāta' / 'supera') Boundary
+) Keyword
+Procedure_Name <- { Name }
+Struct_Decl <- &('plexus' Boundary) Keyword Gap
+               (&('cōnfertus' Boundary) Keyword Gap)? Type_Decl_Name
+               (Gap Generic_Parameters)?
+Enum_Decl <- &('ēnumerātiō' Boundary) Keyword Gap
+             (&('bitōrum' Boundary) Contextual_Keyword Gap)? Type_Decl_Name
+             (Gap &('ex' Boundary) Contextual_Keyword)?
+Type_Decl_Name <- { Name }
+Prius_Decl <- &('prius' Boundary) Keyword Gap Decl_Name
+              (Gap &('ā' Boundary) Contextual_Keyword Gap
+               &('scāpō' Boundary) Contextual_Keyword
+               (Gap String (Gap &('gradū' Boundary) Contextual_Keyword)?)?)?
+Constant_Decl <- &('commūnis' Boundary) Keyword Gap
+                 (&('superus' Boundary) Keyword Gap)?
+                 Type_Ref Gap Decl_Name &(Gap ('=' !'=' / ';'))
+Variable_Decl <- &('variābilis' Boundary) Keyword Gap
+                 (&('superus' Boundary) Keyword Gap)?
+                 (&('gradū' Boundary) Contextual_Keyword Gap Number Gap)?
+                 Type_Ref Gap Decl_Name &(Gap ';')
+Decl_Name <- { Name }
+
+# local variables
+Local_Binding <- Type_Ref Gap Binding_Name &(Gap ('=' !'=' / ';'))
+Binding_Name <- { Name }
+Typed_Literal_Head <- Type_Ref &(Gap '.' Gap ('{' / '['))
+
+# types
+Type_Ref <- Pointer_Type / Array_Type / Procedure_Type /
+            Builtin_Type / Named_Type
+Pointer_Type <- (Relative_Width Gap)? '@' Gap Type_Ref
+Relative_Width <- &(('s16' / 's32' / 's64') Boundary) Builtin_Type
+Array_Type <- Array_Prefix Gap Type_Ref
+Array_Prefix <- '[' (Comment / Character / String / Parentheses /
+                Array_Prefix / Number / Word / !('[' / ']') .)* ']'
+Procedure_Type <- &('prōc' Boundary) Keyword
+                  (Gap Generic_Parameters)? Gap Parentheses
+Named_Type <- Type_Ref_Name (Gap Generic_Args)?
+Type_Ref_Name <- { Name }
+Generic_Parameters <- '<' Gap (Generic_Parameter Gap ',' Gap)+ '>'
+Generic_Parameter <- { Name }
+Generic_Args <- '<' Gap (Type_Ref Gap ',' Gap)+ '>'
+
+# Ordinary words. Keep entire identifiers together so 
+# sī_foo, sīā, and ictus_unknown cannot be mistaken for a reserved prefix.
+Word <- &Ident_Start (Keyword / Builtin_Type / Intrinsic / Call_Name / Identifier)
+Call_Name <- { Name } &(Gap Generic_Args? Gap '(')
+Name <- !(Reserved / Builtin_Type_Text / Intrinsic_Text) Identifier
+Identifier <- Ident_Start Ident_Continue*
+Ident_Start <- [a-zA-Z_] / Macron
+Ident_Continue <- Ident_Start / [0-9]
+Letter_Digit <- [a-zA-Z0-9] / Macron
+
+Macron <- 'Ā' / 'ā' / 'Ē' / 'ē' / 'Ī' / 'ī' /
+          'Ō' / 'ō' / 'Ū' / 'ū' / 'Ȳ' / 'ȳ'
+Boundary <- !Ident_Continue
+Keyword <- { Reserved }
+Reserved <- (
+    'quot_octētī_gradūs' / 'quot_octētī' /
+    'dum' / 'sī' / 'aliter' / 'nisī' / 'adfirmā' / 'cētera' /
+    'prius' / 'commūnis' / 'variābilis' / 'supera' / 'superus' /
+    'plexus' / 'cōnfertus' / 'ēnumerātiō' / 'prōcēdūra' / 'prōc' /
+    'compīlāta' / 'intexenda' / 'retexenda'
+) Boundary
+Contextual_Keyword <- { (
+    'ā' / 'ex' / 'bitōrum' / 'optiōnibus' / 'nexibus' /
+    'trānsitōria' / 'gradū' / 'scāpō'
+) Boundary }
+Builtin_Type <- { Builtin_Type_Text }
+Builtin_Type_Text <- (
+    'n64' / 'n32' / 'n16' / 'n8' / 'n1' /
+    's64' / 's32' / 's16' / 's8' /
+    'f64' / 'f32' / 'f16'
+) Boundary
+
+# reserved intrinsics 
+Intrinsic <- { Intrinsic_Text }
+Intrinsic_Text <- (
+    'scālā_adlocā' / 'campō_adlocā' / 'indice' / 'trānsmūtā' /
+    'quid_genus_mūtābile' / 'circum' /
+    'ictus_' (
+        'dīrue' / 'ēlige' / 'adfirmā_gradum' / 'sqrt' /
+        'rev8' / 'clzw' / 'clz' / 'orc_b' / 'cpopw' / 'cpop' /
+        'roriw' / 'roliw' / 'rori' / 'roli' / 'rorw' / 'rolw' /
+        'ror' / 'rol' / 'mulhsu' / 'mulhu' / 'mulh' /
+        'rdtime' / 'rdcycle' / 'rdinstret' / 'rdmhartid' /
+        'amo' Atomic_Op '_' Atomic_Width Atomic_Order? /
+        'amocas_' (Atomic_Width / 'q') Atomic_Order? /
+        ('lr_' / 'sc_') [wd] Atomic_Order? /
+        'l' Atomic_Width ('_aqrl' / '_aq') /
+        's' Atomic_Width ('_aqrl' / '_rl') /
+        'fence_' (Fence_Set '_' Fence_Set / 'i') /
+        'pause' / 'wrs_nto' / 'wrs_sto'
+    )
+) Boundary
+Atomic_Op <- 'swap' / 'add' / 'xor' / 'and' / 'or' /
+             'minu' / 'maxu' / 'min' / 'max'
+Atomic_Width <- [bhwd]
+Atomic_Order <- '_aqrl' / '_aq' / '_rl'
+Fence_Set <- &[iorw] 'i'? 'o'? 'r'? 'w'?
+
+Number <- { Hex_Number / Decimal_Number }
+Hex_Number <- '0x' [0-9a-fA-F] [0-9a-fA-F_]*
+Decimal_Number <- Digits ('.' Digits)?
+Digits <- [0-9] [0-9_]*
+
+Operator <- { '<<=' / '>>=' / '...' / '[?]' / '->' /
+              '==' / '!=' / '<=' / '>=' / '<<' / '>>' /
+              '&&' / '||' / '+=' / '-=' / '*=' / '/=' / '?=' /
+              '^=' / '&=' / '|=' / '@' / '%' / '?' }
+
+# glowing parentheses support
+Parentheses <- { '(' (Token / !('(' / ')') .)* ')' }
+Newline <- '\r\n' / '\n' / '\r'
+Space <- [ \t\r\n]+
+Gap <- (Space / Comment)*
+

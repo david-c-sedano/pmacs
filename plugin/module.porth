@@ -14,6 +14,7 @@ include "basic.porth"
 include "vimlike.porth"
 include "porth_highlighting.porth"
 include "odin_highlighting.porth"
+include "brevis_highlighting.porth"
 
 proc init_modeline in
     tmp-str-begin        
@@ -88,6 +89,16 @@ proc compile_syntax_shaders in
     compile_syntax_shader_from_path
 end
 
+proc plain_grammar in
+    "plain" "Source <- .* !." compile_grammar drop
+end
+
+proc dont_highlight_plaintext in
+    ".txt" buffer_name str-ends-with if
+        "plain" set_buffer_grammar
+    end
+end
+
 proc configure in
     // setup
     create_maps
@@ -98,14 +109,18 @@ proc configure in
     compile_syntax_shaders
 
     // language support
-    porth_grammar
+    plain_grammar
     basic_grammar
+    porth_grammar
     odin_grammar
+    brevis_grammar
 
-    "highlight_basic_text" register_word_to_run_every_frame
-    "highlight_porth_text" register_word_to_run_every_frame
-    "highlight_odin_text"  register_word_to_run_every_frame
-    "update_modeline"      register_word_to_run_every_frame
+    "dont_highlight_plaintext" register_word_to_run_every_frame 
+    "highlight_basic_text"     register_word_to_run_every_frame
+    "highlight_porth_text"     register_word_to_run_every_frame
+    "highlight_odin_text"      register_word_to_run_every_frame
+    "highlight_brevis_text"    register_word_to_run_every_frame
+    "update_modeline"          register_word_to_run_every_frame
 
     // the good stuff
     init_modeline

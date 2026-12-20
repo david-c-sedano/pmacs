@@ -85,7 +85,7 @@ Buffer :: struct {
     // this is where parse info goes
     arena: vmem.Arena,
 }
-PARSE_WINDOW_LINES :: 1000
+PARSE_WINDOW_LINES :: 500
 PARSE_WINDOW_MARGIN :: 100
 
 Split :: struct {

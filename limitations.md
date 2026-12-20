@@ -17,7 +17,7 @@ The only problem is that PMACS is written under this assumption that the text is
 # parsing is ridiculously slow the way I've written it
 Having successfully written a compiler, I always thought parser generators were the most useless things in existance and it's a great travesty that CS academia takes them so seriously. I have been proven wrong though because having configurable syntax highlighting is this problem of not knowing what you are parsing at compile time. This is where regular expressions and formal grammars excel, actually.
 
-That being said, you want to be able to do parsing like 100+ frames a second, which I currently cannot do. PMACS currently enforces a 1000 line window around the cursor and only that text is parsed, highlighted, and shaded. If you have a very, very, very long multiline string, it may not be highlighted properly.
+That being said, you want to be able to do parsing like 100+ frames a second, which I currently cannot do. PMACS currently enforces a 500 line window around the cursor and only that text is parsed, highlighted, and shaded. If you have a very, very, very long multiline string, it may not be highlighted properly.
 
 You want it so that edits dont warrant an entire reparse - in other words - incremental parsing. But like... why not just do better memoization? Like I feel like you should just be able to run the parser on the file over and over again like a caveman, but there is this system for memoization that just stores all the computations and the result is very, very fast. This is the benefit of "reinventing the wheel" is that you can design a wheel specifically for your use case and NOT contribute to this toppling tower of abstraction by using Tree Sitter. 
 
