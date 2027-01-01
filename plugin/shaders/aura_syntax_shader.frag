@@ -1,19 +1,20 @@
-
 #version 330
 uniform float time, camera_zoom, seed;
 uniform vec2 origin, size;
 out vec4 finalColor;
 
-const float PADDING = 32.0;
-const float RADIUS = 24.0;
-const float DISTORTION = 10.0;
-const float FLAME_HEIGHT = 20.0;
-
 const vec3 RED    = vec3(1.0, 0.08, 0.015);
 const vec3 ORANGE = vec3(1.0, 0.42, 0.035);
 const vec3 YELLOW = vec3(1.0, 0.92, 0.45);
+const float PADDING      = 32.0;
+const float RADIUS       = 24.0;
+const float DISTORTION   = 10.0;
+const float FLAME_HEIGHT = 20.0;
+const float NOISE_PERIOD = 256.0;
 
 float hash(vec2 p) {
+    vec2 offset = vec2(mod(seed, NOISE_PERIOD), floor(seed / NOISE_PERIOD));
+    p = mod(p + offset, NOISE_PERIOD);
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
@@ -44,8 +45,9 @@ void main() {
     // rounded rectangle
     float d = sd_box(p, b, RADIUS);
     // rise 
+    float phase = mod(time * 1.8, NOISE_PERIOD);
     float n = noise(
-        p * vec2(0.085, 0.055) - vec2(0.0, time * 1.8)
+        p * vec2(0.085, 0.055) - vec2(0.0, phase)
     );
     // distortion 
     float upper = smoothstep(-12.0, 4.0, p.y - b.y);
@@ -72,4 +74,3 @@ void main() {
     float alpha = halo * 0.22 + flame * 0.18 + core * 0.20;
     finalColor = vec4(color, min(alpha, 0.48) * fade);
 }
-

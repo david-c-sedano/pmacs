@@ -47,6 +47,9 @@ Editor :: struct {
     path_to_plugin: string,
     cached_config: string,
 
+    /* TEXT SHADER (not customizable, pls) */
+    text_shader: rl.Shader,
+
     /* MODELINE SHADER */
     modeline_shader: rl.Shader,
     modeline_shader_time_loc,
@@ -1583,6 +1586,22 @@ main :: proc() {
     rl.SetTargetFPS(144)
     rl.SetExitKey(.KEY_NULL); 
 
+    load_sdf_font :: #force_inline proc(path: cstring, base_size: i32, codepoints: []rune) -> rl.Font {
+        file_size: i32
+        data := rl.LoadFileData(path, &file_size)
+        assert(data != nil)
+        defer rl.UnloadFileData(data)
+
+        font := rl.Font { baseSize = base_size, glyphPadding = 0 }
+        font.glyphs = rl.LoadFontData(data, file_size, base_size, raw_data(codepoints), i32(len(codepoints)), .SDF, &font.glyphCount)
+        assert(font.glyphs != nil)
+        atlas := rl.GenImageFontAtlas(font.glyphs, &font.recs, font.glyphCount, base_size, 0, 1)
+        defer rl.UnloadImage(atlas)
+        font.texture = rl.LoadTextureFromImage(atlas)
+        rl.SetTextureFilter(font.texture, .BILINEAR)
+        return font
+    }
+
     init_editor :: #force_inline proc(editor: ^Editor) {
         codepoints: [dynamic]rune
         defer delete(codepoints)
@@ -1600,7 +1619,8 @@ main :: proc() {
             delete(font_path)
             delete(font_path_cstring)
         }
-        editor.font = rl.LoadFontEx(font_path_cstring, FONT_SIZE, raw_data(codepoints), i32(len(codepoints)))
+        editor.font = load_sdf_font(font_path_cstring, FONT_SIZE, codepoints[:])
+        editor.text_shader = rl.LoadShader(nil, "sdf.frag")
         assert(rl.IsFontValid(editor.font), "font is hardcoded yet invalid wtf?")
 
         editor.buffers = make(map[string]^Buffer)
@@ -2190,7 +2210,7 @@ draw_split :: proc(editor: ^Editor, split: ^Split) {
                 if i == cursor_pos {
                     draw_cursor(render_cursor.x, render_cursor.y, cell_width, editor.cursor_blink)
                 }
-                rl.DrawTextCodepoint(editor.font, codepoint, render_cursor, FONT_SIZE, colors[i])
+                rl.DrawTextCodepoint(editor.font, codepoint, render_cursor, FONT_SIZE, colors[i - visible_start])
                 render_cursor.x += cell_width
             }
 
@@ -2255,7 +2275,9 @@ draw_split :: proc(editor: ^Editor, split: ^Split) {
     draw_background(editor, split)
     rl.BeginMode2D(split.camera)
     shade_text(editor, split)
+    rl.BeginShaderMode(editor.text_shader)
     draw_buffer(editor, split)
+    rl.EndShaderMode()
     rl.EndMode2D()
     draw_modeline(editor, split, split.modeline_text)
 }
