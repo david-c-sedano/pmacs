@@ -2124,28 +2124,26 @@ draw_split :: proc(editor: ^Editor, split: ^Split) {
         }
     }
 
-    /*  NOTE: this probably should only operate on the visible text
-        but then again I shouldn't be using Odin's stdlib text editor package for this
-        so like, whatever bro,
-    */
-    build_colors :: #force_inline proc(buffer: ^Buffer, allocator := context.temp_allocator) -> []rl.Color {
-        text := buffer_text(buffer)
-        colors := make([]rl.Color, len(text), allocator)
+    build_colors :: #force_inline proc(buffer: ^Buffer, start,end: int, allocator := context.temp_allocator) -> []rl.Color {
+        colors := make([]rl.Color, end - start, allocator)
         for &color in colors {
             color = rl.RAYWHITE
         }
         for span in buffer.spans {
-            start := clamp(span.start, 0, len(text))
-            end := clamp(span.end, start, len(text))
-            for i in start..<end {
-                colors[i] = span.color
+            if span.end <= start || span.start >= end {
+                continue
+            }
+            lo := max(span.start, start)
+            hi := min(span.end, end)
+            for i in lo..<hi {
+                colors[i - start] = span.color
             }
         }
         return colors
     }
 
     // draws the buffer from the split, that's why `draw_buffer` is inside `draw_split`
-    draw_buffer :: #force_inline proc(editor: ^Editor, split: ^Split, colors: []rl.Color) {
+    draw_buffer :: #force_inline proc(editor: ^Editor, split: ^Split) {
         buffer := split.buffer
         scale := cast(f32) FONT_SIZE / cast(f32) editor.font.baseSize
         line_height := cast(f32) FONT_SIZE
@@ -2159,6 +2157,14 @@ draw_split :: proc(editor: ^Editor, split: ^Split) {
         visible := visible_world_rect(split)
         first_line := clamp(int(math.floor(visible.y / FONT_SIZE)), 0, len(buffer.lines))
         last_line := clamp(int(math.ceil((visible.y + visible.height) / FONT_SIZE)), 0, len(buffer.lines))
+
+        if first_line >= last_line {
+            return
+        }
+        visible_start,_ := line_bounds_at(buffer, first_line)
+        _,visible_end := line_bounds_at(buffer, last_line - 1)
+        colors := build_colors(buffer, visible_start, visible_end)
+
         for line in first_line..<last_line {
             start,end := line_bounds_at(buffer, line)
             render_cursor := rl.Vector2 { 0, f32(line) * FONT_SIZE }
@@ -2249,8 +2255,7 @@ draw_split :: proc(editor: ^Editor, split: ^Split) {
     draw_background(editor, split)
     rl.BeginMode2D(split.camera)
     shade_text(editor, split)
-    colors := build_colors(split.buffer)
-    draw_buffer(editor, split, colors)
+    draw_buffer(editor, split)
     rl.EndMode2D()
     draw_modeline(editor, split, split.modeline_text)
 }
