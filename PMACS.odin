@@ -206,14 +206,27 @@ RESIZE_MARGIN      :: 7.0
 BG_COLOR           :: rl.BLACK
 SELECT_COLOR       :: rl.ORANGE
 CURSOR_BLINK_RATE  :: 0.5
-/*  this font is the only one I've found to look alright when zooming in and out
-    because screw your scrollable windows and whatnot, this editor has *camera controls*
-*/
-FONT_PATH          :: "./pixel_code.ttf"
-ADDITIONAL_CHARSET :: "āēīōūȳĀĒĪŌŪȲ" // lingua brevis support
 CAMERA_SPEED       :: 5.0
 DEADZONE_X         :: 0.25
 DEADZONE_Y         :: 0.25
+FONT_PATH          :: "./jetbrains.ttf"
+ADDITIONAL_CHARSET :: "āēīōūȳĀĒĪŌŪȲ" // lingua brevis support
+
+TEXT_SHADER :: `
+#version 330
+in vec2 fragTexCoord;
+in vec4 fragColor;
+uniform sampler2D texture0;
+uniform vec4 colDiffuse;
+out vec4 finalColor;
+void main() {
+    float d = texture(texture0, fragTexCoord).a - 0.5;
+    float aa = max(fwidth(d) * 0.5, 0.0001);
+    float coverage = smoothstep(-aa, aa, d);
+    vec4 color = fragColor * colDiffuse;
+    finalColor = vec4(color.rgb, color.a * coverage);
+}
+`
 
 SCRATCH_PREFIX :: `
 proc scratch in
@@ -1620,7 +1633,7 @@ main :: proc() {
             delete(font_path_cstring)
         }
         editor.font = load_sdf_font(font_path_cstring, FONT_SIZE, codepoints[:])
-        editor.text_shader = rl.LoadShader(nil, "sdf.frag")
+        editor.text_shader = rl.LoadShaderFromMemory(nil, TEXT_SHADER)
         assert(rl.IsFontValid(editor.font), "font is hardcoded yet invalid wtf?")
 
         editor.buffers = make(map[string]^Buffer)
